@@ -206,6 +206,19 @@ h1:focus { outline: none; }
 .connection > svg { flex: 0 0 auto; }
 .workout-status--running { background: #e9f0fc; color: #315584; }
 .workout-status--failed { background: #fcece9; color: #912c24; }
+.distance-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 99px;
+  font-size: 0.81rem;
+  font-weight: 680;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.distance-badge--marathon { background: #fff2d4; color: #765013; }
+.distance-badge--ultra { background: #eee7fb; color: #50348c; }
 
 .page {
   padding-block: 44px 64px;
@@ -499,6 +512,7 @@ h1 {
 }
 .activity-link:hover strong { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 0.2em; }
 .activity-title { display: grid; gap: 0.16rem; }
+.workout-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; }
 .activity-title strong { font-weight: 680; }
 .activity-title time { color: var(--muted); font-size: 0.82rem; font-weight: 440; }
 .sport-icon {

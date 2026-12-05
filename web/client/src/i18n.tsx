@@ -35,6 +35,7 @@ const english: Record<string, string> = {
   'Wyczyść listę błędów': 'Clear errors',
   'Zamknij': 'Close',
   'Dystans': 'Distance',
+  'Maraton': 'Marathon',
   'Czas aktywny': 'Active time',
   'Śr. tętno': 'Avg HR',
   'Filtry treningów': 'Activity filters',

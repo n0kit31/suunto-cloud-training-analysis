@@ -4,6 +4,14 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-05
+
+### Added
+
+- Show distance badges next to the sport in the workout list and details.
+  The Marathon medal starts at 42.2 km for any workout. For runs over 50 km,
+  the badge is an Ultra trophy. Badges also appear on existing workouts.
+
 ## [1.5.0] - 2026-11-26
 
 ### Changed
@@ -143,7 +151,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.5.0...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.6.0...develop
+[1.6.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.2.0...v1.3.0
