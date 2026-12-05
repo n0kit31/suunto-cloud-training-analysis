@@ -1,6 +1,6 @@
 import React from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { Activity, Bike, Dumbbell, Footprints, Mountain, Waves } from 'lucide-react';
+import { Activity, Bike, Dumbbell, Footprints, Medal, Mountain, Trophy, Waves } from 'lucide-react';
 import type { Workout } from './api';
 import { normalizeSport } from './format';
 import { useLanguage } from './i18n';
@@ -85,6 +85,22 @@ export function SportIcon({ sport }: { sport: string }) {
   }
   const Icon = activityIcon(key);
   return <span className="sport-icon" style={activityStyle(key)}><Icon size={20} aria-hidden="true" /></span>;
+}
+
+export function WorkoutDistanceBadge({ workout }: { workout: Pick<Workout, 'sport' | 'distanceM'> }) {
+  const { t } = useLanguage();
+  const { distanceM, sport } = workout;
+  if (distanceM === null || !Number.isFinite(distanceM) || distanceM < 42_200) return null;
+
+  const ultra = distanceM > 50_000 && /\b(?:run|running|bieg|bieganie)\b/.test(normalizeSport(sport));
+  const Icon = ultra ? Trophy : Medal;
+
+  return (
+    <span className={`distance-badge distance-badge--${ultra ? 'ultra' : 'marathon'}`}>
+      <Icon size={15} aria-hidden="true" />
+      {t(ultra ? 'Ultra' : 'Maraton')}
+    </span>
+  );
 }
 
 export function WorkoutStatus({ status }: { status: Workout['status'] }) {

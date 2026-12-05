@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { errorLabel, messageFromError, submit, useResource } from './api';
 import type { Detail, ImportResult, Status, Workout, Workouts } from './api';
-import { SourceLabel, SportIcon, StatePanel, WorkoutStatus } from './components';
+import { SourceLabel, SportIcon, StatePanel, WorkoutDistanceBadge, WorkoutStatus } from './components';
 import { distance, duration, formatDates, missing, numeric, sportLabel } from './format';
 import type { DateLabels } from './format';
 import { WorkoutDetail } from './WorkoutDetail';
@@ -132,7 +132,10 @@ function WorkoutTable({ workouts, navigate, dates }: { workouts: Workout[]; navi
               <a className="activity-link" href={workoutPath(workout.id)} onClick={navigate}>
                 <SportIcon sport={workout.sport} />
                 <span className="activity-title">
-                  <strong>{sportLabel(workout.sport, language)}</strong>
+                  <span className="workout-heading">
+                    <strong>{sportLabel(workout.sport, language)}</strong>
+                    <WorkoutDistanceBadge workout={workout} />
+                  </span>
                   <time dateTime={new Date(workout.startedAt).toISOString()}>{dates.dateTime(workout.startedAt)}</time>
                 </span>
               </a>
@@ -377,7 +380,10 @@ export function App() {
             </a>
             <div className="page-header">
               <div>
-                <h1 ref={title} tabIndex={-1}>{detail.data ? sportLabel(detail.data.sport, language) : t('Szczegóły treningu')}</h1>
+                <div className="workout-heading">
+                  <h1 ref={title} tabIndex={-1}>{detail.data ? sportLabel(detail.data.sport, language) : t('Szczegóły treningu')}</h1>
+                  {detail.data && <WorkoutDistanceBadge workout={detail.data} />}
+                </div>
                 {detail.data && <div className="detail-meta">
                   <time dateTime={new Date(detail.data.startedAt).toISOString()}>{dates.dateLong(detail.data.startedAt)}, {dates.timeLabel(detail.data.startedAt)}</time>
                   {!detail.data.chart && detail.data.deviceModel && <span className="detail-device">
