@@ -4,6 +4,13 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-09
+
+### Fixed
+
+- Skip repeat FIT downloads and analysis for completed activities during Suunto
+  sync. Save newer Suunto metadata for manual reanalysis.
+
 ## [1.6.0] - 2026-12-05
 
 ### Added
@@ -151,7 +158,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.6.0...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.6.1...develop
+[1.6.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.3.0...v1.4.0

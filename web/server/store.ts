@@ -537,14 +537,24 @@ export class Store {
       const linkAnalysis = this.db.prepare(`
         INSERT OR IGNORE INTO sync_analysis_jobs(sync_id, analysis_id, is_new) VALUES (?, ?, ?)
       `);
+      const findWorkout = this.db.prepare(`
+        SELECT id, cloud_json, modified_at, analysis_version FROM workouts WHERE source_key = ?
+      `);
+      const saveCloudMetadata = this.db.prepare(`
+        UPDATE workouts SET modified_at = ?, cloud_json = ? WHERE id = ?
+      `);
       for (const workout of index.workouts.toSorted((a, b) => b.startedAt - a.startedAt)) {
-        const existing = this.db.prepare(`
-          SELECT id, cloud_json, modified_at FROM workouts WHERE source_key = ?
-        `).get(workout.sourceKey) as Pick<WorkoutRow, 'id' | 'cloud_json' | 'modified_at'> | undefined;
-        const cloudJson = JSON.stringify(workout.cloud);
+        const existing = findWorkout.get(workout.sourceKey) as
+          Pick<WorkoutRow, 'id' | 'cloud_json' | 'modified_at' | 'analysis_version'> | undefined;
         if (existing && existing.modified_at !== null && workout.modifiedAt !== null &&
             existing.modified_at >= workout.modifiedAt) continue;
+        const cloudJson = JSON.stringify(workout.cloud);
         if (existing?.cloud_json === cloudJson) continue;
+        if (existing && existing.analysis_version > 0) {
+          // Keep the latest Suunto metadata available for a manual reanalysis.
+          saveCloudMetadata.run(workout.modifiedAt, cloudJson, existing.id);
+          continue;
+        }
         const id = existing?.id ?? randomUUID();
         this.db.prepare(`
           INSERT INTO workouts(id, source, source_key, started_at, sport, distance_m, active_seconds, avg_hr,
