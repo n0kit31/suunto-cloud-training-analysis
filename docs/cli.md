@@ -377,12 +377,12 @@ personal reports out of commits and issue attachments.
 
 ## Releases
 
-[**1.7.0**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.7.0)
-adds a year of Suunto history for AI coaching, new pagination controls, and a
-dynamic heart-rate chart scale.
+[**1.7.1**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.7.1)
+fixes Linux Docker builds for the release that added Suunto history for AI
+coaching, new pagination controls, and a dynamic heart-rate chart scale.
 See [CHANGELOG.md](../CHANGELOG.md) for release notes and run
 `docker compose run --rm suunto --version` to check the installed version.
 
 Stable releases are maintained on `main` and identified by version tags such
-as `v1.7.0`. Release changes are committed on `develop`, merged into `main`,
+as `v1.7.1`. Release changes are committed on `develop`, merged into `main`,
 and tagged from `main`. Development of subsequent iterations continues on `develop`.
