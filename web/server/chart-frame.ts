@@ -1,6 +1,3 @@
-import { Readable } from 'node:stream';
-import type { FileHandle } from 'node:fs/promises';
-
 const head = '<head>';
 const embedAssets = `<style>main > .help { display: none; }</style><script>
 (() => {
@@ -39,26 +36,4 @@ const embedAssets = `<style>main > .help { display: none; }</style><script>
 
 export function embedChart(html: string) {
   return html.replace(head, head + embedAssets);
-}
-
-export function streamEmbeddedChart(file: FileHandle) {
-  async function* chunks() {
-    let first = true;
-    for await (const chunk of file.createReadStream()) {
-      if (first) {
-        first = false;
-        // The generated chart opens its head before the styles and chart data.
-        const index = chunk.indexOf(head);
-        if (index !== -1) {
-          const end = index + head.length;
-          yield chunk.subarray(0, end);
-          yield Buffer.from(embedAssets);
-          yield chunk.subarray(end);
-          continue;
-        }
-      }
-      yield chunk;
-    }
-  }
-  return Readable.from(chunks(), { objectMode: false });
 }

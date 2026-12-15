@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/n0kit31/suunto-cloud-training-analysis/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/n0kit31/suunto-cloud-training-analysis/actions/workflows/ci.yml)
 [![Test count](docs/badges/tests.svg)](docs/cli.md#tests)
-[![Release 1.6.1](https://img.shields.io/badge/release-1.6.1-blue)](CHANGELOG.md)
+[![Release 1.7.0](https://img.shields.io/badge/release-1.7.0-blue)](CHANGELOG.md)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Node.js: 24](https://img.shields.io/badge/Node.js-24-339933?logo=nodedotjs&logoColor=white)](Dockerfile)
 [![React: 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](web/package.json)
@@ -33,10 +33,12 @@ Open `http://127.0.0.1:3000`.
   corresponding point on the route. The OpenStreetMap basemap uses an internet
   connection and the route is drawn from the local FIT.
 - **Suunto sync** imports the most recent 30 calendar days on the first
-  successful sync. Later syncs fetch new and changed workouts. Use **Last sync
-  result** and **Errors** to check the outcome.
-- **OpenAI and Claude** provide optional interpretations on request. Each
-  provider receives selected metrics and lap summaries when you choose it.
+  successful sync. Later syncs fetch new and changed workouts. Use **Fetch 365
+  days of history** to add older activities and **Last sync result** or
+  **Errors** to check the outcome.
+- **OpenAI and Claude** provide optional coaching feedback on request, using
+  selected measurements and laps alongside summaries of earlier workouts in
+  the same sport.
 - **English and Polish** are available from the language menu.
 
 The activity library is stored in a local Docker volume. The web worker and CLI

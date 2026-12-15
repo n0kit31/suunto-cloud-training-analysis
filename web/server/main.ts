@@ -5,7 +5,7 @@ import type { FastifyReply } from 'fastify';
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
-import { mkdir, open, readFile, rm, stat } from 'node:fs/promises';
+import { mkdir, readFile, rm, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -15,8 +15,10 @@ import { authBodyLimit, authSettings, aiSettings } from './auth-channel.ts';
 import { providers, providerNames } from '../shared/providers.ts';
 import type { AISettingsUpdate, SuuntoSettingsUpdate } from './auth-channel.ts';
 import { presentChart } from './chart-language.ts';
-import { embedChart, streamEmbeddedChart } from './chart-frame.ts';
+import { embedChart } from './chart-frame.ts';
 import { artifactDirectory, isId, Store, uploadDirectory } from './store.ts';
+import { trainingHistoryDays } from './training-context.ts';
+import { rescaleArchivedHeartRate } from '../../suunto_cloud/reporting/heart_rate_axis.mjs';
 
 const maxFitBytes = 64 * 1024 * 1024;
 const maxFiles = 10;
@@ -273,23 +275,19 @@ async function main() {
       return failure(reply, 404, 'This workout has no chart.');
     }
     const path = join(artifactDirectory, row.artifact_id, 'chart.html');
-    const file = await open(path, 'r').catch(() => null);
-    if (!file) return failure(reply, 404, 'This workout has no chart.');
+    const html = await readFile(path, 'utf8').catch(() => null);
+    if (!html) return failure(reply, 404, 'This workout has no chart.');
     const language = request.query.lang === 'pl' ? 'pl' : 'en';
     const embedded = request.query.embed === '1';
     reply.header('Content-Security-Policy', chartPolicy)
       .header('Content-Language', language).type('text/html; charset=utf-8');
-    if (language === 'en' && !row.device_model) return reply.send(embedded ? streamEmbeddedChart(file) : file.createReadStream());
-    try {
-      const chart = presentChart(await file.readFile('utf8'), row.sport, language, row.device_model);
-      return reply.send(embedded ? embedChart(chart) : chart);
-    } finally {
-      await file.close();
-    }
+    const scaled = rescaleArchivedHeartRate(html);
+    const chart = language === 'en' && !row.device_model ? scaled : presentChart(scaled, row.sport, language, row.device_model);
+    return reply.send(embedded ? embedChart(chart) : chart);
   });
 
-  app.post('/api/sync', (_request, reply) => {
-    const job = store.synchronize();
+  app.post<{ Querystring: { history?: string } }>('/api/sync', (request, reply) => {
+    const job = store.synchronize(Date.now(), request.query.history === '1' ? trainingHistoryDays : undefined);
     return reply.code(202).send({ jobId: job.id, queued: job.queued });
   });
   app.get<{ Params: { id: string } }>('/api/sync/:id', (request, reply) => {
@@ -323,12 +321,12 @@ async function main() {
     if (!job) return failure(reply, 404, 'This workout was not found.');
     return reply.code(202).send({ jobId: job.id, queued: job.queued });
   });
-  app.post<{ Params: { id: string }; Querystring: { lang?: string; provider?: string } }>('/api/workouts/:id/interpret', (request, reply) => {
+  app.post<{ Params: { id: string }; Querystring: { lang?: string; provider?: string; history?: string } }>('/api/workouts/:id/interpret', (request, reply) => {
     const language = request.query.lang === 'pl' ? 'pl' : 'en';
     const requested = request.query.provider;
     const provider = requested === undefined ? 'openai' : providers.find((entry) => entry === requested);
     if (!provider) return failure(reply, 400, 'Choose an interpretation provider.');
-    const job = store.requestInterpretation(request.params.id, Date.now(), language, provider);
+    const job = store.requestInterpretation(request.params.id, Date.now(), language, provider, request.query.history === '1');
     if ('error' in job) {
       if (job.error === 'missing') return failure(reply, 404, 'This workout was not found.');
       if (job.error === 'needs-analysis') return failure(reply, 409, 'Analyze this workout before interpreting it.');

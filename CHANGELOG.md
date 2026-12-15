@@ -4,6 +4,33 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.7.0] - 2026-12-15
+
+### Added
+
+- Fetch up to 365 days of Suunto activity history from the web library.
+  Existing analyses are reused during the import.
+- Jump directly to a page of activities and choose 20, 40, or 100 activities
+  per page. The default is 20.
+- Document how routes, points of interest, and SuuntoPlus Guides reach a
+  compatible Suunto watch.
+
+### Changed
+
+- OpenAI and Claude interpretations compare effort and device recovery
+  estimates with earlier workouts in the same sport. Twelve weekly summaries
+  give the model context for preparation and coaching feedback.
+- The heart-rate axis starts at 80 bpm and ends 10% above the highest recorded
+  active sample, rounded up. The web library applies the new scale when opening
+  saved charts using their original smoothing and interpolation.
+
+### Fixed
+
+- Show Marathon and Ultra distance badges only for running activities,
+  including trail running.
+- Make application files readable by the non-root container user when the
+  source checkout uses restrictive file permissions.
+
 ## [1.6.1] - 2026-12-09
 
 ### Fixed
@@ -158,7 +185,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.6.1...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.7.0...develop
+[1.7.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.4.0...v1.5.0

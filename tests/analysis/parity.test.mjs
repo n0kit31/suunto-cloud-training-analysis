@@ -26,7 +26,7 @@ for (const [name, { decoded, cloud: source, zone }] of Object.entries(decodedCas
     const expected = baseline[name];
     const analysis = summarizeFit(decoded, zone);
     const cloud = cloudMetrics(source, zone);
-    const chart = workoutChart(decoded, analysis, cloud)?.interaction ?? null;
+    const chart = workoutChart(decoded, analysis, cloud, [65, 190])?.interaction ?? null;
     assert.deepEqual(analysis, expected.analysis);
     assert.deepEqual(summaryFields(cloud, decoded), expected.summary);
     assert.deepEqual(summaryObservations(chartSummary(cloud, analysis)), expected.observations);

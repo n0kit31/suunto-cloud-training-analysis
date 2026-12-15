@@ -4,10 +4,12 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { summarizeFit } from '../../suunto_cloud/analysis/fit.mjs';
 import { interactionPayload, prepareChart } from '../../suunto_cloud/reporting/chart_model.mjs';
+import { workoutChart } from '../../suunto_cloud/reporting/chart_svg.mjs';
+import { rescaleArchivedHeartRate } from '../../suunto_cloud/reporting/heart_rate_axis.mjs';
 import { chartHtml } from '../../suunto_cloud/reporting/interactive.mjs';
 import { fileURLToPath } from 'node:url';
 
-test('workout chart produces the recorded v1.4.0 timeline and readouts', async () => {
+test('workout chart rescales heart rate while preserving the recorded v1.4.0 timeline and readouts', async () => {
   const expected = JSON.parse(await readFile(new URL('../baselines/web-fit-import-v1.4.0.json', import.meta.url))).chartData;
   const at = seconds => new Date(Date.parse('2021-09-08T01:46:40Z') + seconds * 1000).toISOString();
   const decoded = {
@@ -23,10 +25,35 @@ test('workout chart produces the recorded v1.4.0 timeline and readouts', async (
   const cloud = {
     activity_name: 'Running', start_local: '2021-09-08T03:46:40+02:00', stop_local: '2021-09-08T03:47:40+02:00',
   };
-  const chart = prepareChart(decoded, summarizeFit(decoded), cloud, null, true);
-  assert.deepEqual(interactionPayload(chart, 0), {
-    ...expected, title: expected.title.replace(' · Suunto Race 2', ''),
+  const analysis = summarizeFit(decoded);
+  expected.title = expected.title.replace(' · Suunto Race 2', '');
+  const legacy = prepareChart(decoded, analysis, cloud, [65, 190], true);
+  assert.deepEqual(interactionPayload(legacy, 0), expected);
+
+  const [heartRate, ...otherPanels] = expected.panels;
+  const current = prepareChart(decoded, analysis, cloud, null, true);
+  assert.deepEqual(interactionPayload(current, 0), {
+    ...expected, panels: [{ ...heartRate, lo: 80, hi: 153 }, ...otherPanels],
   });
+
+  const archived = workoutChart(decoded, analysis, cloud, [65, 190]);
+  const originalHtml = chartHtml(archived.svg, archived.interaction, 'test.svg');
+  const upgraded = rescaleArchivedHeartRate(originalHtml);
+  const chartData = upgraded.split('<script id="chart-data" type="application/json">')[1].split('</script>')[0];
+  const heartRatePlot = upgraded.match(/<g data-metric="heart-rate"[^>]*>[\s\S]*?<\/g>/)[0];
+  assert.match(heartRatePlot, /text-anchor="end">80<\/text>/);
+  assert.match(heartRatePlot, /text-anchor="end">153<\/text>/);
+  assert.notEqual(heartRatePlot.match(/<polyline[^>]+>/)[0], originalHtml.match(/<polyline[^>]+>/)[0]);
+  assert.deepEqual(JSON.parse(chartData), {
+    ...archived.interaction,
+    panels: [{ ...archived.interaction.panels[0], lo: 80, hi: 153 }, ...archived.interaction.panels.slice(1)],
+  });
+  assert.equal(rescaleArchivedHeartRate(upgraded), upgraded);
+
+  decoded.records[25].heart_rate = 200;
+  const withSpike = prepareChart(decoded, summarizeFit(decoded), cloud);
+  assert.equal(withSpike.panels[0].hi, 220);
+  assert.ok(Math.max(...withSpike.panels[0].groups[0].map(([, bpm]) => bpm)) < 200);
 });
 
 test('chart HTML prevents data from closing a script element', () => {

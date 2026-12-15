@@ -5,6 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import type { Language } from '../shared/language.ts';
 import type { Provider } from '../shared/providers.ts';
 import type { Analysis, CloudIndex, Fields } from './contracts.ts';
+import { dayMilliseconds, trainingHistoryDays } from './training-context.ts';
+import type { PreviousWorkout } from './training-context.ts';
 
 export const dataDirectory = resolve(process.env.SUUNTO_WEB_DATA || '/data');
 export const uploadDirectory = join(dataDirectory, 'uploads');
@@ -29,6 +31,8 @@ export interface Job {
   analysis_version: number | null;
   language: Language;
   provider: Provider;
+  include_history: number;
+  history_days: number | null;
 }
 
 export interface WorkoutRow {
@@ -181,7 +185,14 @@ export class Store {
           UPDATE workouts SET device_model = NULL WHERE device_model = '';
           PRAGMA user_version = 6;
         `);
-      } else if (version !== 6) {
+      }
+      if (typeof version === 'number' && version >= 0 && version < 7) {
+        this.db.exec(`
+          ALTER TABLE jobs ADD COLUMN include_history INTEGER NOT NULL DEFAULT 0 CHECK (include_history IN (0, 1));
+          ALTER TABLE jobs ADD COLUMN history_days INTEGER CHECK (history_days BETWEEN 1 AND 366);
+          PRAGMA user_version = 7;
+        `);
+      } else if (version !== 7) {
         throw new Error('Unsupported database schema.');
       }
     });
@@ -360,7 +371,7 @@ export class Store {
   }
 
   private enqueue(kind: Kind, workoutId: string | null, now: number, cloud: boolean, version?: number,
-    language: Language = 'en', provider: Provider = 'openai') {
+    language: Language = 'en', provider: Provider = 'openai', options: { includeHistory?: boolean; historyDays?: number } = {}) {
     const existing = this.db.prepare(`
       SELECT id FROM jobs WHERE kind = ? AND workout_id IS ? AND provider = ? AND status IN ('queued', 'running')
     `).get(kind, workoutId, provider);
@@ -370,15 +381,17 @@ export class Store {
     `).run(kind, workoutId, provider);
     const priority = kind === 'sync' ? 0 : kind === 'interpret' ? 1 : 2;
     const result = this.db.prepare(`
-      INSERT INTO jobs(kind, workout_id, status, cloud, available_at, priority, analysis_version, language, provider)
-      VALUES (?, ?, 'queued', ?, ?, ?, ?, ?, ?)
-    `).run(kind, workoutId, Number(cloud), now, priority, version ?? null, language, provider);
+      INSERT INTO jobs(kind, workout_id, status, cloud, available_at, priority, analysis_version, language, provider,
+        include_history, history_days)
+      VALUES (?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(kind, workoutId, Number(cloud), now, priority, version ?? null, language, provider,
+      Number(options.includeHistory ?? false), options.historyDays ?? null);
     return { id: Number(result.lastInsertRowid), queued: true };
   }
 
-  synchronize(now = Date.now()) {
+  synchronize(now = Date.now(), historyDays?: number) {
     return this.transaction(() => {
-      const job = this.enqueue('sync', null, now, true);
+      const job = this.enqueue('sync', null, now, true, undefined, 'en', 'openai', { historyDays });
       if (job.queued) {
         this.setSetting('syncError', null);
         this.setSetting('syncErrorCode', null);
@@ -481,13 +494,14 @@ export class Store {
     this.setSetting(provider === 'openai' ? 'interpretationAvailable' : 'claudeAvailable', available);
   }
 
-  requestInterpretation(id: string, now = Date.now(), language: Language = 'en', provider: Provider = 'openai') {
+  requestInterpretation(id: string, now = Date.now(), language: Language = 'en', provider: Provider = 'openai',
+    includeHistory = false) {
     return this.transaction(() => {
       const row = this.workout(id);
       if (!row) return { error: 'missing' } as const;
       if (!row.result_json) return { error: 'needs-analysis' } as const;
       if (!this.interpretationAvailable(provider)) return { error: 'unavailable' } as const;
-      return this.enqueue('interpret', row.id, now, false, row.analysis_version, language, provider);
+      return this.enqueue('interpret', row.id, now, false, row.analysis_version, language, provider, { includeHistory });
     });
   }
 
@@ -568,7 +582,10 @@ export class Store {
         const analysis = this.enqueue('analyze', id, now, true);
         linkAnalysis.run(job.id, analysis.id, Number(!existing));
       }
-      this.setSetting('syncWatermark', Math.max(this.setting('syncWatermark', 0), index.highWatermark));
+      const watermark = this.setting<number | null>('syncWatermark', null);
+      if (job.history_days === null || watermark === null) {
+        this.setSetting('syncWatermark', Math.max(watermark ?? 0, index.highWatermark));
+      }
       if (index.timeZone) this.setSetting('timeZone', index.timeZone);
       this.setSetting('authorized', true);
       this.setSetting('lastSyncedAt', now);
@@ -645,16 +662,24 @@ export class Store {
     });
   }
 
-  analysisInput(id: string, version: number | null) {
+  analysisInput(id: string, version: number | null, includeHistory = false) {
     const row = this.workout(id);
     if (!row?.result_json || row.id !== id || row.analysis_version !== version) return null;
     const { metrics, laps, observations } = JSON.parse(row.result_json) as {
       metrics: Fields; laps: Fields[]; observations: string[];
     };
+    const previousWorkouts = includeHistory ? this.db.prepare(`
+      SELECT CAST(? - started_at AS REAL) / ? AS daysBefore, distance_m AS distanceM, active_seconds AS activeSeconds,
+        json_extract(result_json, '$.metrics.ascentM') AS ascentM, json_extract(result_json, '$.metrics.hrTss') AS hrTss,
+        json_extract(cloud_json, '$.recoveryTime') AS workoutRecoverySeconds
+      FROM workouts WHERE sport = ? AND alias_of IS NULL AND status = 'ready' AND started_at >= ? AND started_at < ?
+    `).all(row.started_at, dayMilliseconds, row.sport, row.started_at - trainingHistoryDays * dayMilliseconds,
+      row.started_at) as unknown as PreviousWorkout[] : undefined;
+    const workoutRecoverySeconds = includeHistory && row.cloud_json ? JSON.parse(row.cloud_json).recoveryTime : undefined;
     return {
       sport: row.sport,
-      metrics: { ...metrics, distanceM: row.distance_m, activeSeconds: row.active_seconds, avgHr: row.avg_hr },
-      laps, observations,
+      metrics: { ...metrics, distanceM: row.distance_m, activeSeconds: row.active_seconds, avgHr: row.avg_hr, workoutRecoverySeconds },
+      laps, observations, previousWorkouts,
     };
   }
 

@@ -75,8 +75,9 @@ Dates use the [user's selected time zone](#time-zones); `--date` may be repeated
 Add `--charts` to generate a chart. Raw data and analyses are in `.local/`,
 reports in `../reports/`, and charts in `../visualizations/`.
 Charts use active workout time: pauses are removed from the time axis and have
-no separate markers. Heart rate uses a fixed 65–190 bpm axis (overridable with
-`charts --hr-range MIN MAX`). Other axes double the displayed min–max span,
+no separate markers. The heart-rate axis starts at 80 bpm and ends 10% above
+the highest active sample, rounded up to a whole bpm. Use
+`charts --hr-range MIN MAX` to override the range. Other axes double the displayed min–max span,
 with minimum spans for flat data and nonnegative bounds for unsigned metrics.
 Smoothing uses centered 15 s windows and resets at pauses and measurement gaps
 over 2 s. Heart rate and pace gaps are connected linearly on the chart only;
@@ -376,11 +377,12 @@ personal reports out of commits and issue attachments.
 
 ## Releases
 
-[**1.6.1**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.6.1)
-keeps completed analyses when fetching new activities from Suunto in the web app.
+[**1.7.0**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.7.0)
+adds a year of Suunto history for AI coaching, new pagination controls, and a
+dynamic heart-rate chart scale.
 See [CHANGELOG.md](../CHANGELOG.md) for release notes and run
 `docker compose run --rm suunto --version` to check the installed version.
 
 Stable releases are maintained on `main` and identified by version tags such
-as `v1.6.1`. Release changes are committed on `develop`, merged into `main`,
+as `v1.7.0`. Release changes are committed on `develop`, merged into `main`,
 and tagged from `main`. Development of subsequent iterations continues on `develop`.
