@@ -205,6 +205,8 @@ async function verifyFitImport(bytes) {
   const baseline = JSON.parse(readFileSync(join(repo, 'tests/baselines/web-fit-import-v1.4.0.json'), 'utf8'));
   assert.deepEqual(Object.fromEntries(Object.keys(baseline.workout).map(key => [key, details[key]])), baseline.workout);
   const payload = chart.data.split('<script id="chart-data" type="application/json">')[1].split('</script>')[0];
+  const heartRate = baseline.chartData.panels.find(panel => panel.key === 'heart-rate');
+  Object.assign(heartRate, { lo: 80, hi: 153 });
   assert.deepEqual(JSON.parse(payload), baseline.chartData);
   const polish = await data(path + '/chart?lang=pl');
   assert.match(polish, /Czas aktywny/);

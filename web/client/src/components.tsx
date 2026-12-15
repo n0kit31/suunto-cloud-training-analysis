@@ -12,6 +12,11 @@ const statusLabels: Record<Workout['status'], string> = {
   failed: 'Błąd analizy',
 };
 
+const distanceBadgeSports = new Set([
+  'run', 'running', 'road running', 'track running', 'treadmill running', 'trail run', 'trail running', 'vertical running',
+  'bieg', 'bieganie', 'bieg uliczny', 'bieg na bieżni', 'bieg terenowy', 'bieg górski',
+]);
+
 const activityHues = new Map([
   ['run', 255],
   ['running', 255],
@@ -90,9 +95,10 @@ export function SportIcon({ sport }: { sport: string }) {
 export function WorkoutDistanceBadge({ workout }: { workout: Pick<Workout, 'sport' | 'distanceM'> }) {
   const { t } = useLanguage();
   const { distanceM, sport } = workout;
-  if (distanceM === null || !Number.isFinite(distanceM) || distanceM < 42_200) return null;
+  if (distanceM === null || !Number.isFinite(distanceM) || distanceM < 42_200 ||
+      !distanceBadgeSports.has(normalizeSport(sport).replace(/\s+/g, ' '))) return null;
 
-  const ultra = distanceM > 50_000 && /\b(?:run|running|bieg|bieganie)\b/.test(normalizeSport(sport));
+  const ultra = distanceM > 50_000;
   const Icon = ultra ? Trophy : Medal;
 
   return (

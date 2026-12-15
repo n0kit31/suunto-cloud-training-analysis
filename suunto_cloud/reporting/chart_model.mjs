@@ -2,6 +2,7 @@ import { activityLabel, footActivity } from '../activities.mjs';
 import { gradeSamples } from '../analysis/chart_metrics.mjs';
 import { activeSamples, lowerBound, number, seconds, stepLength, sum, timerRanges } from '../analysis/metrics.mjs';
 import { fixed } from './format.mjs';
+import { heartRateAxis } from './heart_rate_axis.mjs';
 
 export const WIDTH = 1200, LEFT = 85, RIGHT = 40;
 export const PLOT_WIDTH = WIDTH - LEFT - RIGHT;
@@ -95,7 +96,7 @@ export function prepareChart(data, analysis, cloud, hrRange = null, interactive 
   const pace = mappedGroups(samples(({ speed }) => number(speed) && speed > 0 ? 1000 / (60 * speed) : null), movingMedian);
   const panels = [];
   if (hr.length) panels.push(panel('heart-rate', 'Heart rate (bpm) · 15 s moving average', [hr],
-    hrRange ?? [65, 190], '#b52f3c', 'bpm'));
+    hrRange ?? heartRateAxis(hrObserved), '#b52f3c', 'bpm'));
   if (pace.length) panels.push(panel('pace', 'Pace (min/km) · 15 s moving median', [pace.flat()],
     doubledRange(pace, 0.5, true), '#24679c', 'min/km', { inverted: true }));
   if (altitude.length) panels.push(panel('elevation', 'Elevation (m above sea level) · 15 s moving average', altitude,

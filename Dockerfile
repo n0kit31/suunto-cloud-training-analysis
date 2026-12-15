@@ -17,8 +17,8 @@ COPY --from=node-dependencies /usr/local/LICENSE /usr/local/share/doc/node/LICEN
 
 WORKDIR /app/suunto-cloud
 COPY --from=node-dependencies /dependencies/node_modules ./node_modules
-COPY suunto_cloud ./suunto_cloud
-COPY sync.mjs LICENSE THIRD_PARTY_NOTICES.md package.json package-lock.json ./
+COPY --chmod=u=rwX,go=rX suunto_cloud ./suunto_cloud
+COPY --chmod=644 sync.mjs LICENSE THIRD_PARTY_NOTICES.md package.json package-lock.json ./
 
 RUN mkdir -p .local /app/reports /app/visualizations \
     && chown 1000:1000 .local /app/reports /app/visualizations \
@@ -37,9 +37,10 @@ WORKDIR /build/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY web/tsconfig.json ./
-COPY web/client ./client
-COPY web/server ./server
-COPY web/shared ./shared
+COPY --chmod=u=rwX,go=rX web/client ./client
+COPY --chmod=u=rwX,go=rX web/server ./server
+COPY --chmod=u=rwX,go=rX web/shared ./shared
+COPY --chmod=u=rwX,go=rX suunto_cloud/reporting/heart_rate_axis.* /build/suunto_cloud/reporting/
 RUN npm run check && npm run build \
     && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
 
@@ -53,6 +54,7 @@ COPY --from=web-build /build/web/shared ./shared
 COPY --from=web-build /build/web/dist ./dist
 COPY --from=node-dependencies /dependencies/node_modules /app/node_modules
 COPY suunto_cloud/fit/*.cjs /app/suunto_cloud/fit/
+COPY --chmod=u=rwX,go=rX suunto_cloud/reporting/heart_rate_axis.mjs /app/suunto_cloud/reporting/
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
 ENV NODE_ENV=production SUUNTO_WEB_DIST=/app/web/dist
 USER 1000:1000
@@ -60,9 +62,9 @@ ENTRYPOINT ["sh", "-c", "umask 077 && exec node server/main.ts"]
 
 
 FROM runtime AS worker
-COPY web/package.json ./web/
-COPY web/server ./web/server
-COPY web/shared ./web/shared
+COPY --chmod=u=rwX,go=rX web/package.json ./web/
+COPY --chmod=u=rwX,go=rX web/server ./web/server
+COPY --chmod=u=rwX,go=rX web/shared ./web/shared
 ENV NODE_ENV=production
 ENTRYPOINT ["sh", "-c", "umask 077 && exec node web/server/worker.ts"]
 

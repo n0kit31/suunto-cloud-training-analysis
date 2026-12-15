@@ -54,6 +54,11 @@ sign in again. Use **Fetch new activities** for subsequent syncs. The button
 shows progress and a notification reports completion. Expand **Last sync
 result** in the activity list to see the outcome again after reloading.
 
+Use **Fetch 365 days of history** to add older Suunto activities to the
+library. The worker uses the same import queue and reuses activities already
+analyzed. Newly downloaded activities become available for AI comparisons as
+their analyses finish. You can also add older FIT files directly.
+
 Click the **Errors** counter to see the failed job, its message, and the linked
 activity where available. Remove individual errors or clear the list. The
 workout overview shows the recording model when the FIT file provides a name
@@ -100,7 +105,13 @@ docker compose -f compose.yaml -f compose.ai.yaml up -d --build
 ```
 
 In a completed workout, click **Interpret activity** under the provider you
-want to use. The worker sends selected numeric measurements and laps to that
-provider and saves each result separately. AI interpretation runs on demand.
-FIT imports and Suunto synchronization perform the local metrics analysis.
-FIT files, GPS, account details, and authorization data stay local.
+want to use. The worker sends selected numeric measurements, laps, and local
+summaries of up to 365 days of earlier analyzed workouts in the same sport.
+The summaries show typical effort, similar sessions, and the twelve weeks
+before the selected activity. Relative effort uses available hrTSS and a
+separate device recovery estimate when present. Actual post-workout fatigue
+and readiness are outside these measurements.
+
+Each provider's result is saved separately. Use **Generate again** to
+include newly imported history in a saved interpretation. FIT files, GPS,
+workout dates, account details, and authorization data stay local.

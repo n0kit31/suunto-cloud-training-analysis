@@ -2,7 +2,7 @@ import { useLanguage } from './i18n';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, MouseEvent } from 'react';
 import {
-  Activity, ArrowLeft, CalendarDays, CircleAlert, Clock3, ListFilter, LoaderCircle, Mountain, RefreshCw, Route,
+  Activity, ArrowLeft, CalendarDays, CircleAlert, Clock3, History, ListFilter, LoaderCircle, Mountain, RefreshCw, Route,
   Settings, Upload, Watch,
 } from 'lucide-react';
 import { errorLabel, messageFromError, submit, useResource } from './api';
@@ -18,11 +18,12 @@ import type { SettingsSection } from './AppSettings';
 import { SyncMessage, SyncToast, syncOutcome } from './SyncToast';
 import type { SyncNotice } from './SyncToast';
 
-const pageSize = 20;
+const pageSizes = [20, 40, 100] as const;
 const syncNoticeStorageKey = 'suunto-web-last-sync-notice';
 const noFilters = { sport: '', from: '', to: '' };
 
 type Filters = typeof noFilters;
+type PageSize = (typeof pageSizes)[number];
 type Notice = { text: string; count?: number; error?: boolean; files?: ImportResult['files'] };
 type Navigate = (event: MouseEvent<HTMLAnchorElement>) => void;
 
@@ -201,6 +202,64 @@ function Feedback({ notice }: { notice: Notice | null }) {
   );
 }
 
+function WorkoutPagination({ page, pageSize, total, visible, changePage, changePageSize }: {
+  page: number;
+  pageSize: PageSize;
+  total: number;
+  visible: number;
+  changePage: (page: number) => void;
+  changePageSize: (pageSize: PageSize) => void;
+}) {
+  const { t } = useLanguage();
+  const pageInput = useRef<HTMLInputElement>(null);
+  const pages = Math.max(1, Math.ceil(total / pageSize));
+  const offset = page * pageSize;
+
+  useEffect(() => {
+    if (pageInput.current) pageInput.current.value = String(page + 1);
+  }, [page, pageSize]);
+
+  return (
+    <nav className="pagination" aria-label={t('Strony treningów')}>
+      <span aria-live="polite">{visible ? t('{start}–{end} z {total}', { start: offset + 1, end: offset + visible, total })
+        : t('Liczba wyników: {total}', { total })}</span>
+      <label className="pagination__size">
+        {t('Aktywności na stronę')}
+        <select value={pageSize} onChange={(event) => {
+          const value = Number(event.currentTarget.value);
+          const size = pageSizes.find((option) => option === value);
+          if (size !== undefined) changePageSize(size);
+        }}>
+          {pageSizes.map((size) => <option key={size} value={size}>{size}</option>)}
+        </select>
+      </label>
+      {pages > 1 && <>
+        <div className="pagination__arrows">
+          <button className="button" type="button" aria-label={t('Poprzednia strona')} disabled={page === 0}
+            onClick={() => changePage(page - 1)}>{t('Poprzednia')}</button>
+          <button className="button" type="button" aria-label={t('Następna strona')} disabled={page >= pages - 1}
+            onClick={() => changePage(page + 1)}>{t('Następna')}</button>
+        </div>
+        <form className="pagination__jump" onSubmit={(event) => {
+          event.preventDefault();
+          const target = pageInput.current?.valueAsNumber;
+          if (target !== undefined && Number.isSafeInteger(target) && target >= 1 && target <= pages) {
+            changePage(target - 1);
+          }
+        }}>
+          <label className="pagination__page">
+            {t('Strona')}
+            <input ref={pageInput} type="number" inputMode="numeric" min={1} max={pages} step={1} required
+              defaultValue={page + 1} aria-describedby="workout-page-count" />
+          </label>
+          <span id="workout-page-count">{t('z {pages}', { pages })}</span>
+          <button className="button" type="submit">{t('Przejdź')}</button>
+        </form>
+      </>}
+    </nav>
+  );
+}
+
 export function App() {
   const { language, t } = useLanguage();
   const { path, navigate } = useNavigation();
@@ -210,6 +269,8 @@ export function App() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [filters, setFilters] = useState<Filters>(noFilters);
   const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState<PageSize>(pageSizes[0]);
+  const [lastPageTotal, setLastPageTotal] = useState<number>();
   const [revision, setRevision] = useState(0);
   const revisionCounter = useRef(0);
   const [pending, setPending] = useState<string | null>(null);
@@ -233,6 +294,8 @@ export function App() {
     query.set('timeZone', timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
   }
   const workouts = useResource<Workouts>(selectedId ? null : `/api/workouts?${query}`, revision, refreshRate);
+  const total = workouts.data?.total;
+  const paginationTotal = total ?? (workouts.loading ? lastPageTotal : undefined);
   const detail = useResource<Detail>(workoutUrl, revision, refreshRate);
   const notice = action?.path === path ? action.notice : null;
   const syncPhase = status.data?.trainingWork?.syncPhase;
@@ -249,6 +312,15 @@ export function App() {
   useEffect(() => {
     if (workouts.data?.sports) setKnownSports(workouts.data.sports);
   }, [workouts.data?.sports]);
+
+  useEffect(() => {
+    if (total === undefined) return;
+    const lastPage = Math.max(0, Math.ceil(total / pageSize) - 1);
+    if (page > lastPage) {
+      setLastPageTotal(total);
+      setPage(lastPage);
+    }
+  }, [page, pageSize, total]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -298,11 +370,11 @@ export function App() {
     return () => window.clearTimeout(timer);
   }, [syncNotice]);
 
-  async function synchronize() {
+  async function synchronize(history = false) {
     setPending('sync');
     setSyncNotice(null);
     try {
-      const { queued } = await submit<{ queued: boolean }>('/api/sync');
+      const { queued } = await submit<{ queued: boolean }>(history ? '/api/sync?history=1' : '/api/sync');
       setSyncNotice({
         tone: 'info', text: queued ? 'Uruchomiono synchronizację z Suunto.' : 'Synchronizacja z Suunto już trwa.',
       });
@@ -353,12 +425,19 @@ export function App() {
 
   function changeFilters(next: Filters) {
     setFilters(next);
+    setLastPageTotal(undefined);
     setPage(0);
   }
+  function changePage(next: number) {
+    setLastPageTotal(paginationTotal);
+    setPage(next);
+  }
+  function changePageSize(next: PageSize) {
+    changePage(Math.floor(page * pageSize / next));
+    setPageSize(next);
+  }
   const list = workouts.data?.workouts;
-  const total = workouts.data?.total;
   const isFiltered = Boolean(filters.sport || filters.from || filters.to);
-  const offset = page * pageSize;
   const serverError = status.error || workouts.error || detail.error;
   const displayError = selectedId && !detail.data ? undefined : serverError;
 
@@ -407,7 +486,8 @@ export function App() {
               openProviderSettings={setSettingsSection}
               pending={pending}
               retry={() => void mutate('retry', `${workoutUrl}/retry`, 'Dodano trening do ponownej analizy.')}
-              interpret={(provider) => void mutate(`interpret-${provider}`, `${workoutUrl}/interpret?lang=${language}&provider=${provider}`, 'Dodano interpretację do kolejki.')}
+              interpret={(provider) => void mutate(`interpret-${provider}`,
+                `${workoutUrl}/interpret?lang=${language}&provider=${provider}&history=1`, 'Dodano interpretację do kolejki.')}
             />}
           </>
         ) : (
@@ -422,6 +502,12 @@ export function App() {
                     : <Upload size={18} aria-hidden="true" />}
                   {t(pending === 'import' ? 'Wysyłanie plików…' : 'Importuj FIT')}
                 </button>
+                {status.data?.authorized && <button className="button" type="button"
+                  disabled={Boolean(pending) || Boolean(status.error) || syncBusy || rateLimited}
+                  onClick={() => void synchronize(true)}>
+                  <History size={18} aria-hidden="true" />
+                  {t('Pobierz historię z 365 dni')}
+                </button>}
                 <button className={`button button--primary${syncBusy ? ' button--working' : ''}`} type="button"
                   disabled={Boolean(pending) || Boolean(status.error) || syncBusy || rateLimited}
                   aria-busy={syncBusy}
@@ -463,16 +549,9 @@ export function App() {
                   <p>{t(active ? 'Treningi pojawią się po pobraniu metadanych.' : 'Pobierz treningi z Suunto albo wybierz pliki FIT z dysku.')}</p>
                 </StatePanel>
               )}
-              {typeof total === 'number' && (total > pageSize || page > 0) && <nav className="pagination" aria-label={t("Strony treningów")}>
-                <span>{list?.length ? t('{start}–{end} z {total}', { start: offset + 1, end: offset + list.length, total })
-                  : t('Liczba wyników: {total}', { total })}</span>
-                <div>
-                  <button className="button" type="button" aria-label={t("Poprzednia strona")} disabled={!page}
-                    onClick={() => setPage(page - 1)}>{t("Poprzednia")}</button>
-                  <button className="button" type="button" aria-label={t("Następna strona")} disabled={offset + pageSize >= total}
-                    onClick={() => setPage(page + 1)}>{t("Następna")}</button>
-                </div>
-              </nav>}
+              {paginationTotal !== undefined && paginationTotal > 0 &&
+                <WorkoutPagination page={page} pageSize={pageSize} total={paginationTotal} visible={list?.length ?? 0}
+                  changePage={changePage} changePageSize={changePageSize} />}
             </section>
           </>
         )}

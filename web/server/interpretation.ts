@@ -4,6 +4,8 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { Language } from '../shared/language.ts'
 import type { Provider } from '../shared/providers.ts'
+import { trainingContext, validRecoverySeconds } from './training-context.ts'
+import type { PreviousWorkout } from './training-context.ts'
 
 const keyFiles = {
   openai: { env: 'OPENAI_API_KEY_FILE', name: 'openai-api-key' },
@@ -23,6 +25,7 @@ type InterpretationInput = {
   metrics: Record<string, unknown>
   laps: Record<string, unknown>[]
   observations: string[]
+  previousWorkouts?: PreviousWorkout[]
 }
 
 const measurementKeys = [
@@ -39,8 +42,8 @@ const lapKeys = [
 
 const sports = new Set([
   'running', 'trail running', 'walking', 'hiking', 'cycling', 'mountain biking',
-  'swimming', 'pool swimming', 'open water swimming', 'strength training',
-  'cross-country skiing', 'indoor cycling', 'treadmill', 'triathlon',
+  'swimming', 'pool swimming', 'open water swimming', 'open-water swimming', 'strength training', 'gym',
+  'cross-country skiing', 'indoor cycling', 'treadmill', 'treadmill running', 'track running', 'triathlon',
 ])
 
 function localKeyFile(provider: Provider) {
@@ -113,22 +116,30 @@ export async function interpretWorkout(workout: InterpretationInput, signal?: Ab
   const key = apiKey(provider)
   if (!key) throw new Error('AI interpretation requires an API key.')
 
-  // The provider receives allowlisted measurements, never raw records or user-supplied text.
+  // Build the outbound payload from allowlisted measurements and numeric history aggregates.
   const sport = workout.sport.toLowerCase()
+  const deviceWorkoutRecovery = workout.metrics.workoutRecoverySeconds
+  const workoutRecoverySeconds = workout.previousWorkouts !== undefined && validRecoverySeconds(deviceWorkoutRecovery)
+    ? deviceWorkoutRecovery : undefined
   const input = {
     sport: sports.has(sport) ? sport : undefined,
-    metrics: measurements(workout.metrics, measurementKeys),
+    metrics: { ...measurements(workout.metrics, measurementKeys), workoutRecoverySeconds },
     cadenceUnit: ['spm', 'rpm'].find((unit) => unit === workout.metrics.cadenceUnit),
     lapCount: workout.laps.length,
     laps: workout.laps.slice(0, 100).map((lap) => measurements(lap, lapKeys)),
+    trainingHistory: workout.previousWorkouts === undefined ? undefined :
+      trainingContext(workout.previousWorkouts, { ...workout.metrics, workoutRecoverySeconds }, sport),
   }
 
   const instructions = [
-    `Briefly interpret the activity in ${language === 'pl' ? 'Polish' : 'English'}. Use plain text and short paragraphs.`,
-    'Explain what the available data show and cite specific measurements or laps.',
-    'Omitted fields indicate missing measurements. Note if only part of the lap data was provided.',
-    'Do not infer a goal, heart-rate zones, causes, or other unavailable information.',
-    'Avoid diagnoses and medical advice. Use min/km for pace when appropriate for the sport.',
+    `Write a concise coach's debrief in ${language === 'pl' ? 'Polish' : 'English'}. Use plain text with short paragraphs.`,
+    'Lead with an assessment of execution, then cover relative effort and preparation, and end with one or two actionable improvements. Use numbers only as evidence for a conclusion.',
+    'Identify what worked and where execution changed, using sustained patterns across laps rather than isolated extremes. Treat race distance as context, not proof of a race or goal.',
+    'Use the same-sport history, when provided, to compare session load against typical and similar sessions. hrTSS estimates load from heart rate. workoutRecoverySeconds is a device estimate for that workout and is comparable with the corresponding historical statistic. recoverySeconds may be cumulative and must not be used for that comparison. The input contains no measured post-workout fatigue or current readiness.',
+    'The history covers available analyzed records before this activity, up to 365 days. The count for each statistic is its measured sample; lowerCount and equalCount compare previous values with the current value. Qualify small samples, and avoid a seasonal ranking when history is sparse.',
+    'Use the 12 preceding weekly summaries to identify supported preparation patterns, such as continuity, long outings, and changes in volume or measured load. Empty weeks mean no recorded sessions in the library. Partial metrics are subtotals. Identify a documented strength or gap only when justified by the coverage.',
+    'When comparing pace, use the similar-ascent pace cohort. Matching distance and ascent per kilometre does not establish the same terrain, conditions or intent. Do not assume earlier sessions were races or infer fitness gains from a single comparison.',
+    'Tie the next steps to the evidence and the activity type. If history or comparable sessions are missing, explain the relevant limit briefly and still interpret this activity. Omitted measurements are unknown. Avoid invented goals, causes, zones, medical advice and diagnoses. Use min/km where customary for the sport.',
   ].join(' ')
 
   const timeout = AbortSignal.timeout(45_000)
@@ -145,7 +156,7 @@ export async function interpretWorkout(workout: InterpretationInput, signal?: Ab
     body: JSON.stringify({
       model: process.env.SUUNTO_WEB_OPENAI_MODEL || 'gpt-6.1-terra',
       store: false,
-      max_output_tokens: 1200,
+      max_output_tokens: 2000,
       instructions,
       input: measurementsJson,
     }),

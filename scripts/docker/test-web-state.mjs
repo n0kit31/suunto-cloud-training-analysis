@@ -64,6 +64,118 @@ async function verifyIncrementalSync(store) {
   assert.equal(store.detail(older.id).analysisVersion, older.analysisVersion + 1);
 }
 
+async function verifyTrainingContext(store, directory) {
+  const day = 86_400_000;
+  const now = Date.parse('2026-11-28T12:00:00Z');
+  const lease = 30_000;
+  const sessions = [
+    // Synthetic marathon, two comparable distances with different terrain, and preparation runs.
+    [0, 1, 42_500, 13_175, 125, 280],
+    [100, 1, 42_000, 13_440, 115, 260],
+    [110, 1, 43_000, 15_480, 1000, 300],
+    [0.25, 1, 8_000, 2_800, 60, null],
+    [7, 1, 30_000, 10_200, 170, 180],
+    [8, 1, 12_000, 4_000, 65, 80],
+    [365, 1, 5_000, 1_400, 45, 50],
+    [366, 1, 42_000, 14_000, 50, 850],
+    [5, 22, 42_000, 14_000, 600, 900],
+    [-1, 1, 42_000, 14_000, 50, 950],
+    [0, 1, 11_000, 4_000, 50, 980],
+  ];
+  const records = sessions.map(([daysBefore, activityId, totalDistance, totalTime], index) => ({
+    workoutKey: (index + 10).toString(16).padStart(24, '0'), activityId,
+    startTime: now - daysBefore * day, totalDistance, totalTime, lastModified: now + index,
+    recoveryTime: index === 0 ? 144_000 : index === 1 ? 108_000 : null,
+    privateField: 'SYNTHETIC_PRIVATE_CLOUD_VALUE',
+  }));
+
+  const watermark = store.setting('syncWatermark', 0);
+  const sync = store.synchronize(now, 365);
+  const job = store.claim(now, lease);
+  assert.equal(job.id, sync.id);
+  assert.equal(job.history_days, 365);
+  const index = await listWorkouts({ sinceDays: job.history_days }, now, async () => ({ payload: records }));
+  // The actual backfill uses a start date measured from now. Insert the older records too
+  // to exercise the interpretation lookback measured from the selected workout.
+  assert(!index.workouts.some(workout => workout.sourceKey === records[7].workoutKey));
+  const olderIndex = await listWorkouts({ modifiedSince: now }, now, async () => ({ payload: records }));
+  assert(store.finishSync(job, { ...index, workouts: olderIndex.workouts }, now + 1));
+  assert.equal(store.setting('syncWatermark', 0), watermark);
+  const workoutIds = new Map();
+  for (;;) {
+    const analysis = store.claim(now + 2, lease);
+    if (!analysis) break;
+    const row = store.workout(analysis.workout_id);
+    const position = records.findIndex(record => record.workoutKey === row.source_key);
+    const [, , , , ascentM, hrTss] = sessions[position];
+    workoutIds.set(position, row.id);
+    assert(store.finishAnalysis(analysis, {
+      summary: { startedAt: row.started_at, sport: row.sport, distanceM: row.distance_m, activeSeconds: row.active_seconds, avgHr: 152 },
+      fitSha256: row.source_key.padEnd(64, '0'), metrics: { ascentM, hrTss, privateField: 'SYNTHETIC_PRIVATE_METRIC' },
+      laps: [{ index: 1, distanceM: 1000, privateField: 'SYNTHETIC_PRIVATE_LAP' }],
+      observations: ['SYNTHETIC_PRIVATE_OBSERVATION'], chart: false,
+    }, row.cloud_json, now + 3));
+  }
+
+  const id = workoutIds.get(0);
+  store.setInterpretationAvailable('openai', true);
+  store.requestInterpretation(id, now + 4, 'pl');
+  const metricsOnly = store.claim(now + 4, lease);
+  assert.equal(metricsOnly.include_history, 0);
+  const withoutHistory = store.analysisInput(id, metricsOnly.analysis_version, Boolean(metricsOnly.include_history));
+  assert.equal(withoutHistory.previousWorkouts, undefined);
+  assert(store.finishInterpretation(metricsOnly, 'Synthetic previous result', now + 5));
+
+  store.requestInterpretation(id, now + 6, 'pl', 'openai', true);
+  const interpretation = store.claim(now + 6, lease);
+  assert.equal(interpretation.include_history, 1);
+  const input = store.analysisInput(id, interpretation.analysis_version, Boolean(interpretation.include_history));
+  const anthropicKey = join(directory, 'synthetic-anthropic-key');
+  writeFileSync(anthropicKey, 'SYNTHETIC_ANTHROPIC_SMOKE_KEY');
+  process.env.ANTHROPIC_API_KEY_FILE = anthropicKey;
+  let sent;
+  globalThis.fetch = async (url, request) => {
+    const body = JSON.parse(request.body);
+    if (url.includes('openai')) {
+      assert.equal(body.store, false);
+      assert.match(body.instructions, /Polish/);
+      sent = JSON.parse(body.input);
+      return Response.json({ status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: 'Synthetic debrief' }] }] });
+    }
+    assert.match(body.system, /English/);
+    sent = JSON.parse(body.messages[0].content);
+    return Response.json({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Synthetic debrief' }] });
+  };
+
+  await interpretWorkout(withoutHistory, undefined, 'pl');
+  assert.equal(sent.trainingHistory, undefined);
+  assert.equal(sent.metrics.workoutRecoverySeconds, undefined);
+  const saved = await interpretWorkout(input, undefined, 'pl');
+  const expected = sent;
+  assert(!JSON.stringify(expected).match(/SYNTHETIC_PRIVATE|startedAt|workoutKey/));
+  assert.deepEqual(expected.laps, [{ index: 1, distanceM: 1000 }]);
+  assert.equal(expected.trainingHistory.workoutCount, 6);
+  assert.equal(expected.trainingHistory.earliestWorkoutDaysBefore, 365);
+  assert.deepEqual(expected.trainingHistory.allSameSport.hrTss, { count: 5, median: 180, lowerCount: 4, equalCount: 0 });
+  assert.equal(expected.metrics.workoutRecoverySeconds, 144_000);
+  assert.deepEqual(expected.trainingHistory.allSameSport.workoutRecoverySeconds,
+    { count: 1, median: 108_000, lowerCount: 1, equalCount: 0 });
+  assert.equal(expected.trainingHistory.similarSessions.count, 2);
+  assert.equal(expected.trainingHistory.similarSessions.paceSecondsPerKmWithSimilarAscentPerKm.count, 1);
+  assert.equal(expected.trainingHistory.previousFourWeeks.distanceM, 50_000);
+  assert.deepEqual(expected.trainingHistory.preparationWeeks.slice(0, 3).map(week => [week.count, week.hrTss]),
+    [[2, 180], [1, 80], [0, undefined]]);
+  assert(store.finishInterpretation(interpretation, saved, now + 7));
+  assert.equal(store.detail(id).interpretations.openai.result.text, 'Synthetic debrief');
+  await interpretWorkout(input, undefined, 'en', 'claude');
+  assert.deepEqual(sent, expected);
+
+  const onlyWorkout = store.workout(workoutIds.get(8));
+  await interpretWorkout(store.analysisInput(onlyWorkout.id, onlyWorkout.analysis_version, true), undefined, 'pl');
+  assert.equal(sent.trainingHistory.workoutCount, 0);
+  assert.deepEqual(sent.trainingHistory.allSameSport.hrTss, { count: 0 });
+}
+
 const directory = mkdtempSync(join(tmpdir(), 'suunto-smoke-'));
 let store = new Store(directory);
 try {
@@ -97,6 +209,7 @@ try {
   globalThis.fetch = async () => Response.json({ error: { message: 'Synthetic private upstream detail' } }, { status: 401 });
   await assert.rejects(interpretWorkout({ sport: 'running', metrics: {}, laps: [], observations: [] }),
     (error) => error instanceof InterpretationProviderError && /^OpenAI rejected the API key\./.test(error.message));
+  await verifyTrainingContext(store, directory);
 } finally {
   store.close();
   rmSync(directory, { recursive: true, force: true });

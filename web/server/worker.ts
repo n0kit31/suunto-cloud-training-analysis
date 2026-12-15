@@ -75,7 +75,7 @@ function bridge<T>(args: string[], signal: AbortSignal, input?: string): Promise
 
 async function synchronize(store: Store, job: Job, signal: AbortSignal) {
   const watermark = store.setting<number | null>('syncWatermark', null);
-  const scope = watermark === null ? ['--since-days', '30'] :
+  const scope = job.history_days !== null || watermark === null ? ['--since-days', String(job.history_days ?? 30)] :
     ['--modified-since', String(Math.max(0, watermark - overlap))];
   const index = await bridge<CloudIndex>(['list', ...scope], signal);
   if (!Array.isArray(index.workouts) || !Number.isSafeInteger(index.highWatermark) || index.highWatermark < 0) {
@@ -127,7 +127,7 @@ async function interpret(store: Store, job: Job, signal: AbortSignal) {
   if (job.attempts > 1) {
     throw new JobError('INTERPRETATION_INTERRUPTED', 'The previous request was interrupted. Request a new interpretation.');
   }
-  const input = store.analysisInput(job.workout_id ?? '', job.analysis_version);
+  const input = store.analysisInput(job.workout_id ?? '', job.analysis_version, job.include_history === 1);
   if (!input) throw new JobError('STALE', 'The workout analysis changed. Request a new interpretation.');
   try {
     const text = await interpretWorkout(input, signal, job.language, job.provider);

@@ -49,6 +49,7 @@ const english: Record<string, string> = {
   'Już w bibliotece': 'Already in library',
   'Import nie powiódł się': 'Import failed',
   'Pobierz nowe treningi': 'Fetch new activities',
+  'Pobierz historię z 365 dni': 'Fetch 365 days of history',
   'Uruchamianie synchronizacji…': 'Starting sync…',
   'Pobieranie z Suunto…': 'Fetching from Suunto…',
   'Analizowanie treningów…': 'Analyzing activities…',
@@ -80,6 +81,10 @@ const english: Record<string, string> = {
   'Treningi pojawią się po pobraniu metadanych.': 'Activities will appear after their details are downloaded.',
   'Pobierz treningi z Suunto albo wybierz pliki FIT z dysku.': 'Fetch activities from Suunto or choose FIT files from disk.',
   'Strony treningów': 'Activity pages',
+  'Aktywności na stronę': 'Activities per page',
+  'Strona': 'Page',
+  'z {pages}': 'of {pages}',
+  'Przejdź': 'Go',
   '{start}–{end} z {total}': '{start}–{end} of {total}',
   'Liczba wyników: {total}': 'Results: {total}',
   'Poprzednia strona': 'Previous page',
@@ -118,8 +123,8 @@ const english: Record<string, string> = {
   'Opis pojawi się po zakończeniu zadania.': 'The interpretation will appear when it is ready.',
   'Nie udało się przygotować interpretacji.': 'Could not generate the interpretation.',
   'Poprzednia wersja analizy': 'Previous analysis version',
-  'Po kliknięciu wybrane metryki i okrążenia trafią do {provider}. Plik FIT, GPS i dane konta pozostaną lokalnie.':
-    'Generating an interpretation sends selected measurements and laps to {provider}. The FIT file, GPS, and account data stay local.',
+  'Po kliknięciu do {provider} trafią wybrane metryki i okrążenia oraz zestawienia z maksymalnie 365 dni wcześniejszych treningów w tym samym sporcie. Pliki FIT, GPS, daty treningów i dane konta pozostaną lokalnie.':
+    'Generating an interpretation sends selected measurements, laps, and summaries of up to 365 days of earlier activities in the same sport to {provider}. FIT files, GPS, workout dates, and account data stay local.',
   'Dodaj klucz API {provider}, aby generować interpretacje treningów.':
     'Add a {provider} API key to generate activity interpretations.',
   'Średnie tętno': 'Average heart rate',

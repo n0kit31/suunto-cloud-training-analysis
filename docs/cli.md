@@ -75,8 +75,9 @@ Dates use the [user's selected time zone](#time-zones); `--date` may be repeated
 Add `--charts` to generate a chart. Raw data and analyses are in `.local/`,
 reports in `../reports/`, and charts in `../visualizations/`.
 Charts use active workout time: pauses are removed from the time axis and have
-no separate markers. Heart rate uses a fixed 65–190 bpm axis (overridable with
-`charts --hr-range MIN MAX`). Other axes double the displayed min–max span,
+no separate markers. The heart-rate axis starts at 80 bpm and ends 10% above
+the highest active sample, rounded up to a whole bpm. Use
+`charts --hr-range MIN MAX` to override the range. Other axes double the displayed min–max span,
 with minimum spans for flat data and nonnegative bounds for unsigned metrics.
 Smoothing uses centered 15 s windows and resets at pauses and measurement gaps
 over 2 s. Heart rate and pace gaps are connected linearly on the chart only;

@@ -106,7 +106,7 @@ function ProviderInterpretation({ provider, workout, dates, interpretationAvaila
         <p className="interpretation__text">{result.text}</p>
       </>}
       <p className="muted interpretation__hint">{t(available
-        ? 'Po kliknięciu wybrane metryki i okrążenia trafią do {provider}. Plik FIT, GPS i dane konta pozostaną lokalnie.'
+        ? 'Po kliknięciu do {provider} trafią wybrane metryki i okrążenia oraz zestawienia z maksymalnie 365 dni wcześniejszych treningów w tym samym sporcie. Pliki FIT, GPS, daty treningów i dane konta pozostaną lokalnie.'
         : 'Dodaj klucz API {provider}, aby generować interpretacje treningów.', { provider: name })}</p>
     </section>
   );
