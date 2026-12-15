@@ -4,6 +4,13 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-15
+
+### Fixed
+
+- Make copied application files readable by the non-root container user on
+  Linux Docker builders, including GitHub Actions.
+
 ## [1.7.0] - 2026-12-15
 
 ### Added
@@ -185,7 +192,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.7.0...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.7.1...develop
+[1.7.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.5.0...v1.6.0
