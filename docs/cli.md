@@ -379,12 +379,12 @@ personal reports out of commits and issue attachments.
 
 ## Releases
 
-[**1.8.0**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.8.0)
-adds pre-workout sleep and HRV context to workout charts in the web app, with
-sleep fetched from Suunto on every sync.
+[**1.8.1**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.8.1)
+corrects Polish night counts in the sleep and HRV charts added in 1.8.0, which
+show pre-workout sleep and HRV in the web app with sleep fetched on every sync.
 See [CHANGELOG.md](../CHANGELOG.md) for release notes and run
 `docker compose run --rm suunto --version` to check the installed version.
 
 Stable releases are maintained on `main` and identified by version tags such
-as `v1.8.0`. Release changes are committed on `develop`, merged into `main`,
+as `v1.8.1`. Release changes are committed on `develop`, merged into `main`,
 and tagged from `main`. Development of subsequent iterations continues on `develop`.

@@ -4,6 +4,13 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.8.1] - 2026-12-18
+
+### Fixed
+
+- Use the correct Polish plural form for night counts in sleep and HRV chart
+  labels, for example "1 noc", "2 noce", "5 nocy" and "22 noce".
+
 ## [1.8.0] - 2026-12-18
 
 ### Added
@@ -207,7 +214,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.8.0...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.8.1...develop
+[1.8.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.7.1...v1.8.0
 [1.7.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.6.1...v1.7.0
