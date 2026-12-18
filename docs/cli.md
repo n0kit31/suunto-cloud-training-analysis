@@ -173,6 +173,8 @@ Its format is `{"source": "official_suunto_mcp", "retrieved_at_utc": "…", "dat
 where `data` contains the unmodified Suunto 247 `timestamp` / `entryData` samples.
 Keep this file in `.local/`, excluded from Git and Docker images. The source
 and retrieval timestamp are retained in the report.
+The local web app's worker refreshes its own `sleep.json` from the Suunto 247
+API on every sync (`source: "suunto_247_api"`).
 
 Use `sync --analysis --sleep-data PATH` for another snapshot, or add context to
 an existing chart without downloading FIT again:

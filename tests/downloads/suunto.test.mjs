@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { chooseWorkout, dateCutoff, fetchFit, paginatedWorkouts } from '../../suunto_cloud/downloads/cloud.mjs';
-import { listWorkouts } from '../../suunto_cloud/web_bridge.mjs';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chooseWorkout, dateCutoff, fetchFit, fetchSleep, paginatedWorkouts } from '../../suunto_cloud/downloads/cloud.mjs';
+import { listWorkouts, refreshSleep } from '../../suunto_cloud/web_bridge.mjs';
 
 test('pagination retains activities that share a boundary millisecond', async () => {
   const row = (id, lastModified) => ({ workoutKey: String(id), lastModified });
@@ -76,4 +79,43 @@ test('FIT download rejects an unrelated redirect and a non-FIT response', async 
   }), /Unsupported FIT download redirect/);
   assert.equal(requests, 1);
   await assert.rejects(fetchFit(...credentials, async () => Response.json({ message: 'synthetic' })), /not return a binary FIT/);
+});
+
+test('sleep refresh fetches 247 samples since the last stored night and keeps older nights', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'suunto-sleep-'));
+  const previous = process.env.SUUNTO_PRIVATE_DIR;
+  process.env.SUUNTO_PRIVATE_DIR = directory;
+  t.after(async () => {
+    if (previous === undefined) delete process.env.SUUNTO_PRIVATE_DIR;
+    else process.env.SUUNTO_PRIVATE_DIR = previous;
+    await rm(directory, { recursive: true, force: true });
+  });
+  const day = 86400000;
+  const now = Date.parse('2026-12-18T12:00:00Z');
+  const night = end => ({ timestamp: new Date(end - 8 * 3600000).toISOString(),
+    entryData: { BedtimeEnd: new Date(end).toISOString(), AvgHRV: 50 } });
+  const old = night(now - 10 * day), recent = night(now - 4 * day);
+  const windows = [];
+  const load = async (from, to) => { windows.push([from, to]); return windows.length === 1 ? [old, recent] : [night(now)]; };
+
+  await refreshSleep(now, load);
+  assert.deepEqual(windows[0], [now - 67 * day, now]);
+  await refreshSleep(now, load);
+  assert.deepEqual(windows[1], [now - 6 * day, now]);
+  const saved = JSON.parse(await readFile(join(directory, 'sleep.json'), 'utf8'));
+  assert.equal(saved.source, 'suunto_247_api');
+  assert.deepEqual(saved.data, [old, night(now)]);
+});
+
+test('sleep download sends the time range in milliseconds with both Suunto headers', async () => {
+  let requested;
+  const samples = await fetchSleep('token', 'key', 1, 2, async (url, options) => {
+    requested = [String(url), options.headers];
+    return Response.json([{ timestamp: 'x', entryData: {} }]);
+  });
+  assert.equal(requested[0], 'https://cloudapi.suunto.com/247samples/sleep?from=1&to=2');
+  assert.equal(requested[1].Authorization, 'Bearer token');
+  assert.equal(requested[1]['Ocp-Apim-Subscription-Key'], 'key');
+  assert.equal(samples.length, 1);
+  await assert.rejects(fetchSleep('token', 'key', 1, 2, async () => Response.json({ error: 'x' })), TypeError);
 });
