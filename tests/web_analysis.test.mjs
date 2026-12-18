@@ -38,3 +38,14 @@ test('web workout chart shows pre-workout sleep and HRV from the private sleep s
   await analyzeFit(directory, fitActivity(), 'UTC');
   assert.doesNotMatch(await readFile(join(directory, 'chart.html'), 'utf8'), /Nightly HRV/);
 });
+
+test('Polish chart labels decline the number of nights', () => {
+  const counts = [1, 2, 5, 12, 22, 60, 104];
+  const html = counts.map(count => `<text>median 46 ms · ${count} nights</text>`).join('') +
+    '<text>3/7 nights · calculated</text><script id="chart-data">{}</script>';
+  const polish = presentChart(html, 'Running', 'pl', null);
+  assert.deepEqual([...polish.matchAll(/· (\d+ [^<]+)</g)].map(match => match[1]),
+    ['1 noc', '2 noce', '5 nocy', '12 nocy', '22 noce', '60 nocy', '104 noce']);
+  assert.match(polish, />3\/7 nocy · obliczone</);
+  assert.equal(presentChart(html, 'Running', 'en', null), html);
+});

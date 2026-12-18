@@ -119,7 +119,6 @@ const chartLabels: Record<string, string> = {
   ' samples': ' próbek',
   ' nights · calculated': ' nocy · obliczone',
   '/14 required nights': '/14 wymaganych nocy',
-  ' nights': ' nocy',
   'quality ': 'jakość ',
   'minimum ': 'minimum ',
   'median ': 'mediana ',
@@ -166,7 +165,17 @@ function translator(entries: Record<string, string>) {
   return (text: string) => text.replace(pattern, (label) => entries[label]);
 }
 
-const translateLabel = translator(chartLabels);
+const translateDictionary = translator(chartLabels);
+
+function nights(count: number) {
+  if (count === 1) return 'noc';
+  const ones = count % 10, tens = count % 100;
+  return ones >= 2 && ones <= 4 && (tens < 12 || tens > 14) ? 'noce' : 'nocy';
+}
+
+// Counts left after the dictionary (e.g. "60 nights") need the Polish plural form.
+const translateLabel = (text: string) =>
+  translateDictionary(text).replace(/(?<![\d/])(\d+) nights/g, (_original, count) => `${count} ${nights(Number(count))}`);
 const translateReadout = translator(readouts);
 const chartDescription = 'Wykresy pokazują zarejestrowane pomiary względem aktywnego czasu treningu. '
   + 'Tętno, wysokość i moc są wygładzone średnią z 15 sekund, a tempo i prędkość medianą z 15 sekund. '
