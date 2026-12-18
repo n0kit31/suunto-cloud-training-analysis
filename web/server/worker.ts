@@ -77,6 +77,8 @@ async function synchronize(store: Store, job: Job, signal: AbortSignal) {
   const watermark = store.setting<number | null>('syncWatermark', null);
   const scope = job.history_days !== null || watermark === null ? ['--since-days', String(job.history_days ?? 30)] :
     ['--modified-since', String(Math.max(0, watermark - overlap))];
+  // Sleep is optional analysis context; a failed refresh keeps the previous snapshot and must not block the sync.
+  await bridge(['sleep'], signal).catch(() => {});
   const index = await bridge<CloudIndex>(['list', ...scope], signal);
   if (!Array.isArray(index.workouts) || !Number.isSafeInteger(index.highWatermark) || index.highWatermark < 0) {
     throw new JobError('ANALYSIS_FAILED', 'Suunto returned an invalid activity list.');

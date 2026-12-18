@@ -4,6 +4,21 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-18
+
+### Added
+
+- Show pre-workout sleep, nightly HRV, the seven-night HRV history, and sleep
+  stages above the workout panels in the web app, as in CLI charts.
+- Refresh sleep from the Suunto 247 API on every web sync. The first sync
+  fetches 67 days for the 60-day HRV reference; later syncs fetch only new
+  nights. A failed sleep refresh does not block the activity sync.
+
+### Changed
+
+- Sleep and HRV chart labels follow the selected app language (Polish or
+  English).
+
 ## [1.7.1] - 2026-12-15
 
 ### Fixed
@@ -192,7 +207,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.7.1...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.8.0...develop
+[1.8.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.7.1...v1.8.0
 [1.7.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.7.0...v1.7.1
 [1.7.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.6.1...v1.7.0
 [1.6.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.6.0...v1.6.1

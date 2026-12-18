@@ -59,6 +59,13 @@ library. The worker uses the same import queue and reuses activities already
 analyzed. Newly downloaded activities become available for AI comparisons as
 their analyses finish. You can also add older FIT files directly.
 
+Each sync also refreshes sleep from the Suunto 247 API into the worker's private
+`sleep.json` (the first sync fetches 67 days). Workout charts then show the
+pre-workout sleep, nightly HRV, and sleep stages above the workout panels. See
+[sleep and HRV context](cli.md#sleep-and-hrv-context) for the calculations.
+Analyses finished before sleep was available keep their earlier chart until
+they are analyzed again.
+
 Click the **Errors** counter to see the failed job, its message, and the linked
 activity where available. Remove individual errors or clear the list. The
 workout overview shows the recording model when the FIT file provides a name

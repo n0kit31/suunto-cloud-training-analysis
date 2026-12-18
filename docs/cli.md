@@ -173,6 +173,8 @@ Its format is `{"source": "official_suunto_mcp", "retrieved_at_utc": "…", "dat
 where `data` contains the unmodified Suunto 247 `timestamp` / `entryData` samples.
 Keep this file in `.local/`, excluded from Git and Docker images. The source
 and retrieval timestamp are retained in the report.
+The local web app's worker refreshes its own `sleep.json` from the Suunto 247
+API on every sync (`source: "suunto_247_api"`).
 
 Use `sync --analysis --sleep-data PATH` for another snapshot, or add context to
 an existing chart without downloading FIT again:
@@ -377,12 +379,12 @@ personal reports out of commits and issue attachments.
 
 ## Releases
 
-[**1.7.1**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.7.1)
-fixes Linux Docker builds for the release that added Suunto history for AI
-coaching, new pagination controls, and a dynamic heart-rate chart scale.
+[**1.8.0**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.8.0)
+adds pre-workout sleep and HRV context to workout charts in the web app, with
+sleep fetched from Suunto on every sync.
 See [CHANGELOG.md](../CHANGELOG.md) for release notes and run
 `docker compose run --rm suunto --version` to check the installed version.
 
 Stable releases are maintained on `main` and identified by version tags such
-as `v1.7.1`. Release changes are committed on `develop`, merged into `main`,
+as `v1.8.0`. Release changes are committed on `develop`, merged into `main`,
 and tagged from `main`. Development of subsequent iterations continues on `develop`.

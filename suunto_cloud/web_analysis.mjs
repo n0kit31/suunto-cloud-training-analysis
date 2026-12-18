@@ -5,6 +5,7 @@ import { activityLabel, footActivity } from './activities.mjs';
 import { chartSummary } from './analysis/chart_summary.mjs';
 import { summarizeFit } from './analysis/fit.mjs';
 import { number } from './analysis/metrics.mjs';
+import { recoveryContext } from './analysis/sleep.mjs';
 import { cloudMetrics } from './analysis/cloud_metrics.mjs';
 import { fitMaxBytes } from './downloads/cloud.mjs';
 import decoder from './fit/decode.cjs';
@@ -13,7 +14,8 @@ import { fitSummary } from './fit/import_summary.mjs';
 import { workoutChart } from './reporting/chart_svg.mjs';
 import { chartHtml } from './reporting/interactive.mjs';
 import { summaryObservations } from './reporting/summary.mjs';
-import { privateWrite } from './storage/local.mjs';
+import { configuredPrivateDirectory, privateWrite } from './storage/local.mjs';
+import { readSleep } from './storage/sleep.mjs';
 import { timestampMs } from './timezones.mjs';
 
 const lapMetrics = {
@@ -72,6 +74,12 @@ export async function readFit(path) {
   return content;
 }
 
+// Sleep is optional context: a missing or unreadable snapshot must not block the workout analysis.
+async function recovery(cloud) {
+  const sleep = await readSleep(join(configuredPrivateDirectory(), 'sleep.json')).catch(() => null);
+  return recoveryContext(cloud, sleep);
+}
+
 export async function analyzeFit(workspace, content, zone, cloudRecord = null, downloaded = Boolean(cloudRecord)) {
   await privateWrite(join(workspace, 'source.fit'), content);
   let decoded, cloud, analysis;
@@ -85,7 +93,7 @@ export async function analyzeFit(workspace, content, zone, cloudRecord = null, d
   }
   const summary = summaryFields(cloud, decoded);
   const context = chartSummary(cloud, analysis);
-  const { svg, interaction } = workoutChart(decoded, analysis, cloud);
+  const { svg, interaction } = workoutChart(decoded, analysis, cloud, null, true, await recovery(cloud));
   if (svg) await privateWrite(join(workspace, 'chart.html'), chartHtml(svg, interaction, 'workout.svg'));
   const preferred = new Set(analysis.additional_metrics.preferred_lap_indices);
   const laps = analysis.laps.filter(lap => preferred.has(lap.index)).map(lap => ({

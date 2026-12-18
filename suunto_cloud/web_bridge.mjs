@@ -7,13 +7,17 @@ import { fileURLToPath } from 'node:url';
 import { cloudMetrics } from './analysis/cloud_metrics.mjs';
 import { AccessError, authorizedCall, isCurrent, loadCredentials, loadTokens } from './authentication/access.mjs';
 import { InvalidSettings, readSettings, saveSettings } from './authentication/web_settings.mjs';
-import { chooseWorkout, dateCutoff, fetchFit, fetchWorkouts, paginatedWorkouts } from './downloads/cloud.mjs';
+import { chooseWorkout, dateCutoff, fetchFit, fetchSleep, fetchWorkouts, paginatedWorkouts } from './downloads/cloud.mjs';
 import { HttpError, NetworkError } from './downloads/http.mjs';
 import devices from './fit/device_model.cjs';
-import { authenticationDirectory, isObject, userTimezone } from './storage/local.mjs';
+import { authenticationDirectory, configuredPrivateDirectory, isObject, privateJson, userTimezone } from './storage/local.mjs';
+import { readSleep } from './storage/sleep.mjs';
 import { localTimestamp } from './timezones.mjs';
 import { AnalysisError, analyzeFit, readFit, summaryFields } from './web_analysis.mjs';
 
+// The 60-day HRV reference plus the seven-night window before a workout.
+const sleepHistoryMs = 67 * 86400000;
+const sleepOverlapMs = 2 * 86400000;
 const webTimezone = async () => await userTimezone() || 'UTC';
 const error = (code, message, retryAfterMs) => ({ error: { code, message, retryAfterMs } });
 
@@ -89,6 +93,19 @@ export async function listWorkouts({ sinceDays, modifiedSince }, now = Date.now(
   return { workouts, highWatermark: Math.max(0, cutoff, high), timeZone: zone };
 }
 
+export async function refreshSleep(now = Date.now(),
+  load = (from, to) => authorizedCall((token, subscription) => fetchSleep(token, subscription, from, to))) {
+  const path = join(configuredPrivateDirectory(), 'sleep.json');
+  const previous = await readSleep(path).catch(() => null);
+  const ends = (previous?.data ?? []).map(sample => Date.parse(sample.entryData?.BedtimeEnd)).filter(Number.isFinite);
+  const latest = ends.reduce((a, b) => Math.max(a, b), -Infinity);
+  const from = Math.max(now - sleepHistoryMs, latest - sleepOverlapMs);
+  const fresh = await load(from, now);
+  const kept = (previous?.data ?? []).filter(sample => !(Date.parse(sample.timestamp) >= from));
+  await privateJson(path, { source: 'suunto_247_api', retrieved_at_utc: new Date(now).toISOString(), data: [...kept, ...fresh] });
+  return { samples: fresh.length };
+}
+
 async function analyze(workspace, cloudPath, fitPath) {
   if (!isAbsolute(workspace ?? '') || (!cloudPath && !fitPath)) {
     throw new AnalysisError('ANALYSIS_FAILED', 'A private workspace and a workout source are required.');
@@ -124,6 +141,7 @@ async function run(command, options, readInput) {
       }
       return listWorkouts({ sinceDays, modifiedSince });
     }
+    case 'sleep': return refreshSleep();
     case 'analyze': return analyze(options.workspace, options.cloud, options.fit);
     case 'device-model': return { deviceModel: devices.readDeviceModel(options.fit) };
     case 'auth-status': {

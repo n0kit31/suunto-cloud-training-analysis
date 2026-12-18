@@ -10,7 +10,7 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 FROM node:24-bookworm-slim AS runtime
 
 LABEL org.opencontainers.image.title="Suunto Cloud Training Analysis" \
-      org.opencontainers.image.version="1.7.1" \
+      org.opencontainers.image.version="1.8.0" \
       org.opencontainers.image.licenses="GPL-3.0-or-later"
 
 COPY --from=node-dependencies /usr/local/LICENSE /usr/local/share/doc/node/LICENSE
@@ -77,6 +77,8 @@ ENTRYPOINT ["sh", "-c", "umask 077 && exec node web/server/worker.ts"]
 
 FROM runtime AS test
 COPY tests ./tests
+COPY web/server ./web/server
+COPY web/shared ./web/shared
 COPY scripts/update-test-badge.mjs ./scripts/update-test-badge.mjs
 COPY docs/badges/tests.svg ./docs/badges/tests.svg
 RUN --network=none node scripts/update-test-badge.mjs --check

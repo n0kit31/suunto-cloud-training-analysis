@@ -4,6 +4,7 @@ import { HttpError, jsonResponse, limitedBody, request } from './http.mjs';
 
 const workoutsUrl = 'https://cloudapi.suunto.com/v2/workouts';
 const fitUrl = 'https://cloudapi.suunto.com/v3/workouts/';
+const sleepUrl = 'https://cloudapi.suunto.com/247samples/sleep';
 const pageSize = 50;
 const maxPageSize = 1000;
 const maxPages = 500;
@@ -17,6 +18,15 @@ export async function fetchWorkouts(token, subscription, query = {}, fetcher = f
   const url = new URL(workoutsUrl);
   for (const [key, value] of Object.entries(query)) url.searchParams.set(key, String(value));
   return jsonResponse(await request(url, { headers: authHeaders(token, subscription, 'application/json') }, fetcher));
+}
+
+export async function fetchSleep(token, subscription, from, to, fetcher = fetch) {
+  const url = new URL(sleepUrl);
+  url.searchParams.set('from', String(from));
+  url.searchParams.set('to', String(to));
+  const data = await jsonResponse(await request(url, { headers: authHeaders(token, subscription, 'application/json') }, fetcher));
+  if (!Array.isArray(data) || !data.every(isObject)) throw new TypeError('Unrecognized Suunto 247 sleep response structure.');
+  return data;
 }
 
 export function workoutRecords(data) {
