@@ -18,6 +18,7 @@ import { presentChart } from './chart-language.ts';
 import { embedChart } from './chart-frame.ts';
 import { artifactDirectory, isId, Store, uploadDirectory } from './store.ts';
 import { trainingHistoryDays } from './training-context.ts';
+import { distanceTotals, namedSports, periodStarts } from './distance.ts';
 import { rescaleArchivedHeartRate } from '../../suunto_cloud/reporting/heart_rate_axis.mjs';
 
 const maxFitBytes = 64 * 1024 * 1024;
@@ -208,6 +209,47 @@ async function main() {
       },
     }, (request, reply) => settingsResponse(reply, request.body));
   }
+  const workoutTimeZone = (requested: unknown) => {
+    const timeZone = store.setting<string | undefined>('timeZone', undefined) ?? requested;
+    if (timeZone === undefined) return undefined;
+    if (typeof timeZone !== 'string' || timeZone.length > 100) return null;
+    try {
+      new Intl.DateTimeFormat('en-CA', { timeZone });
+      return timeZone;
+    } catch {
+      return null;
+    }
+  };
+  app.get<{ Querystring: Record<string, string | undefined> }>('/api/workouts/distance', (request, reply) => {
+    const query = request.query;
+    const unit = query.unit ?? 'week';
+    const first = query.from === undefined ? undefined : calendarDay(query.from);
+    const last = query.to === undefined ? undefined : calendarDay(query.to);
+    if ((unit !== 'week' && unit !== 'month') || first === null || last === null ||
+        (first !== undefined && last !== undefined && first > last)) {
+      return failure(reply, 400, 'Invalid workout filters.');
+    }
+    const timeZone = workoutTimeZone(query.timeZone);
+    if (timeZone === null) return failure(reply, 400, 'Invalid workout time zone.');
+    const today = calendarDay(new Intl.DateTimeFormat('en-CA', {
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(Date.now()))!;
+    const starts = periodStarts(unit, today, first, last);
+    const edges = starts.map((start) => localBoundary(start, timeZone));
+    const sports = store.distanceSports().slice(0, namedSports);
+    const rows = store.distances(
+      first === undefined ? edges[0] : Math.max(edges[0], localBoundary(first, timeZone)),
+      last === undefined ? edges.at(-1)! : Math.min(edges.at(-1)!, localBoundary(last + 86_400_000, timeZone)),
+    );
+    return {
+      unit, sports,
+      periods: distanceTotals(rows, edges, sports).map((totals, index) => ({
+        day: new Date(starts[index]).toISOString().slice(0, 10),
+        current: starts[index] <= today && today < starts[index + 1],
+        ...totals,
+      })),
+    };
+  });
   app.get<{ Querystring: Record<string, string | undefined> }>('/api/workouts', (request, reply) => {
     const query = request.query;
     const limit = numeric(query.limit, 25, 1, 100);
@@ -219,17 +261,8 @@ async function main() {
         (query.sport !== undefined && (typeof query.sport !== 'string' || query.sport.length > 100))) {
       return failure(reply, 400, 'Invalid workout filters.');
     }
-    const timeZone = store.setting<string | undefined>('timeZone', undefined) ?? query.timeZone;
-    if (timeZone !== undefined) {
-      if (typeof timeZone !== 'string' || timeZone.length > 100) {
-        return failure(reply, 400, 'Invalid workout time zone.');
-      }
-      try {
-        new Intl.DateTimeFormat('en-CA', { timeZone });
-      } catch {
-        return failure(reply, 400, 'Invalid workout time zone.');
-      }
-    }
+    const timeZone = workoutTimeZone(query.timeZone);
+    if (timeZone === null) return failure(reply, 400, 'Invalid workout time zone.');
     return store.list({
       limit, offset, sport: query.sport || undefined,
       from: first === undefined ? undefined : localBoundary(first, timeZone),

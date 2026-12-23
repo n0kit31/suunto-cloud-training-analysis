@@ -57,6 +57,11 @@ export type Lap = {
 } & Measurements;
 
 export type Workouts = { workouts: Workout[]; total: number; sports: string[] };
+export type Distances = {
+  unit: 'week' | 'month';
+  sports: string[];
+  periods: { day: string; current: boolean; distanceM: Record<string, number>; count: Record<string, number> }[];
+};
 export type Detail = Workout & {
   metrics: Measurements;
   laps: Lap[];

@@ -4,6 +4,15 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-23
+
+### Added
+
+- Show a Kilometres chart above the activity list in the web app: weekly or
+  monthly distance stacked by sport for the last 12 periods, with totals, the
+  average, and a table view. Click a sport in the legend to hide or show it;
+  the date filter sets the range.
+
 ## [1.8.1] - 2026-12-18
 
 ### Fixed
@@ -214,7 +223,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.8.1...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.9.0...develop
+[1.9.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.8.1...v1.9.0
 [1.8.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.7.1...v1.8.0
 [1.7.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.7.0...v1.7.1

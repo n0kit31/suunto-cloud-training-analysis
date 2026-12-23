@@ -229,6 +229,16 @@ async function verifyFitImport(bytes) {
   await request(path + '/source.fit', { expected: 404 });
   assert.equal((await upload(bytes)).status, 'duplicate');
   assert.equal((await data('/api/workouts')).total, 1);
+  const day = new Date(details.startedAt).toISOString().slice(0, 10);
+  const distances = await data(`/api/workouts/distance?unit=month&from=${day}&to=${day}`);
+  assert.deepEqual(distances.sports, [details.sport]);
+  assert.deepEqual(distances.periods, [{
+    day: day.slice(0, 8) + '01', current: false,
+    distanceM: { [details.sport]: details.distanceM }, count: { [details.sport]: 1 },
+  }]);
+  assert.equal((await data('/api/workouts/distance')).periods.length, 12);
+  await request('/api/workouts/distance?unit=year', { expected: 400 });
+  await request('/api/workouts/distance?timeZone=Nowhere/Else&from=' + day, { expected: 200 });
   return { workout, path, details, chart: chart.data };
 }
 
