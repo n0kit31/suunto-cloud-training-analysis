@@ -14,6 +14,7 @@ import { WorkoutDetail } from './WorkoutDetail';
 import { AppSettings } from './AppSettings';
 import { LanguageMenu } from './LanguageMenu';
 import { JobErrors } from './JobErrors';
+import { DistanceChart } from './DistanceChart';
 import type { SettingsSection } from './AppSettings';
 import { SyncMessage, SyncToast, syncOutcome } from './SyncToast';
 import type { SyncNotice } from './SyncToast';
@@ -532,6 +533,8 @@ export function App() {
             {status.data?.authorized === false && <Feedback notice={{
               text: 'Zapisz dane API w ustawieniach Suunto i dokończ logowanie OAuth. Pierwszy import rozpocznie się automatycznie.',
             }} />}
+            <DistanceChart from={filters.from} to={filters.to} revision={revision} interval={refreshRate}
+              timeZone={timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone} />
             <section className="panel library" aria-labelledby="library-heading">
               <div className="panel__header">
                 <h2 id="library-heading">{t("Aktywności")}</h2>

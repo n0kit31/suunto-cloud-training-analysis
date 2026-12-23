@@ -308,6 +308,21 @@ export class Store {
     return { workouts: rows.map(workoutSummary), total, sports };
   }
 
+  distanceSports() {
+    // shortcut: series order follows all-time distance, so colours can shift when two sports swap rank; store an order if that bothers.
+    return this.db.prepare(`
+      SELECT sport FROM workouts WHERE alias_of IS NULL AND distance_m > 0
+      GROUP BY sport ORDER BY sum(distance_m) DESC, sport
+    `).all().map((row) => row.sport as string);
+  }
+
+  distances(from: number, to: number) {
+    return this.db.prepare(`
+      SELECT started_at AS startedAt, sport, distance_m AS distanceM FROM workouts
+      WHERE alias_of IS NULL AND distance_m > 0 AND started_at >= ? AND started_at < ?
+    `).all(from, to) as unknown as { startedAt: number; sport: string; distanceM: number }[];
+  }
+
   workout(id: string): WorkoutRow | undefined {
     if (!isId(id)) return undefined;
     return this.db.prepare(`

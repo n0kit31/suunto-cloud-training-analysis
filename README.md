@@ -29,6 +29,9 @@ Open `http://127.0.0.1:3000`.
 
 - **Import FIT** works offline. Filter the library by sport or date and open
   activities to see metrics, laps, charts, and the watch model when available.
+- **Kilometres** above the activity list stacks weekly or monthly distance by
+  sport. Click a sport in the legend to hide or show it; the date filter sets
+  the range.
 - **GPS routes** appear above the charts. Move the chart cursor to see the
   corresponding point on the route. The OpenStreetMap basemap uses an internet
   connection and the route is drawn from the local FIT.

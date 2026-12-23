@@ -683,6 +683,80 @@ h1 {
 .interpretation__header h3 { margin: 0; font-size: 1rem; }
 .interpretation__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; color: var(--muted); font-size: 0.86rem; }
 .interpretation__stale { padding: 0.2rem 0.5rem; color: #765013; background: #fff2d4; border-radius: 5px; }
+.distance .panel__header { align-items: flex-start; }
+.distance__range { margin-top: 0.2rem; color: var(--muted); font-size: 0.885rem; }
+.distance__units { display: flex; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 10px; }
+.distance__units button { padding: 0.4rem 0.75rem; border: 0; background: var(--surface); font-size: 0.875rem; font-weight: 640; }
+.distance__units button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
+.distance__totals { display: flex; flex-wrap: wrap; gap: 0.6rem 1.6rem; }
+.distance__totals dt { color: var(--muted); font-size: 0.825rem; }
+.distance__totals dd { font-size: 1.3rem; font-weight: 715; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.distance__legend { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.8rem; }
+.distance__legend button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 99px;
+  background: var(--surface);
+  font-size: 0.85rem;
+}
+.distance__legend button[aria-pressed="false"] { border-style: dashed; color: var(--muted); text-decoration: line-through; }
+.distance__legend button[aria-pressed="false"] i { opacity: 0.25; }
+.distance__legend i, .distance__tip i { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 3px; }
+.distance__plot { position: relative; height: 180px; margin: 1.6rem 0 0 2.2rem; }
+.distance__grid { position: absolute; inset-inline: 0; border-top: 1px solid var(--line); }
+.distance__grid span {
+  position: absolute;
+  right: 100%;
+  top: -0.55rem;
+  padding-right: 0.5rem;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+.distance__average { position: absolute; inset-inline: 0; border-top: 1.5px dashed var(--muted); opacity: 0.7; }
+.distance__average span { position: absolute; right: 0; bottom: 2px; padding-inline: 0.25rem; background: var(--surface); font-size: 0.72rem; }
+.distance__bars { position: absolute; inset: 0; display: flex; gap: 2px; }
+.distance__bar { position: relative; flex: 1; min-width: 0; display: flex; justify-content: center; }
+.distance__bar:hover { background: var(--surface-soft); }
+.distance__stack { width: 62%; max-width: 28px; display: flex; flex-direction: column-reverse; gap: 2px; }
+.distance__stack i { flex: 0 0 auto; min-height: 1px; }
+.distance__stack i:last-child { border-radius: 4px 4px 0 0; }
+.distance__stack--current { opacity: 0.55; }
+.distance__bar b {
+  position: absolute;
+  left: 50%;
+  translate: -50% -3px;
+  font-size: 0.72rem;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+}
+.distance__tip {
+  position: absolute;
+  left: 50%;
+  z-index: 2;
+  translate: -50% -6px;
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  background: var(--ink);
+  color: white;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.distance__tip--start { left: 0; translate: 0 -6px; }
+.distance__tip--end { left: auto; right: 0; translate: 0 -6px; }
+.distance__tip span { display: flex; align-items: center; gap: 0.35rem; }
+.distance__axis { display: flex; gap: 2px; margin: 0.35rem 0 0 2.2rem; }
+.distance__axis span { flex: 1; min-width: 0; color: var(--muted); font-size: 0.7rem; text-align: center; white-space: nowrap; }
+.distance__data { margin-top: 0.8rem; font-size: 0.875rem; }
+.distance__data summary { width: fit-content; cursor: pointer; color: var(--accent-ink); }
+.distance__scroll { overflow-x: auto; margin-top: 0.5rem; }
+
 .interpretation__text { line-height: 1.62; white-space: pre-wrap; overflow-wrap: anywhere; }
 .interpretation__hint { max-width: 49rem; font-size: 0.9rem; line-height: 1.5; }
 
@@ -730,6 +804,7 @@ h1 {
   .activity-table .table-state .source-label { margin-top: 0; }
   .mobile-label { display: block; color: var(--muted); font-size: 0.8rem; }
   .metric-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .distance__axis-alternate { visibility: hidden; }
   .metric-card { padding: 0.75rem; }
 }
 
