@@ -379,12 +379,12 @@ personal reports out of commits and issue attachments.
 
 ## Releases
 
-[**1.10.0**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.10.0)
-fits workout details in the web app to phone and tablet screens, including
-charts of activities analyzed earlier.
+[**1.11.0**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.11.0)
+adds a dark theme to the web app, including charts of activities analyzed
+earlier and the route map.
 See [CHANGELOG.md](../CHANGELOG.md) for release notes and run
 `docker compose run --rm suunto --version` to check the installed version.
 
 Stable releases are maintained on `main` and identified by version tags such
-as `v1.10.0`. Release changes are committed on `develop`, merged into `main`,
+as `v1.11.0`. Release changes are committed on `develop`, merged into `main`,
 and tagged from `main`. Development of subsequent iterations continues on `develop`.

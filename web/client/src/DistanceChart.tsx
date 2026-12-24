@@ -6,7 +6,10 @@ import { numeric, sportLabel } from './format';
 import { useLanguage } from './i18n';
 
 // Validated categorical order for stacked bars; unnamed sports share the grey.
-const colors = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2'];
+const colors = [
+  'light-dark(#257de0, #3987e5)', 'light-dark(#f47230, #d95926)', 'light-dark(#00b894, #199e70)',
+  'light-dark(#f2a600, #c98500)', 'light-dark(#ee7fac, #d55181)', 'light-dark(#008a17, #008300)', 'light-dark(#6a4ce2, #9085e9)',
+];
 const otherColor = '#8a8389';
 const locales = { en: 'en-GB', pl: 'pl-PL' };
 const units = [['week', 'Tygodnie'], ['month', 'Miesiące']] as const;

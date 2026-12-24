@@ -4,6 +4,21 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.11.0] - 2026-12-24
+
+### Added
+
+- Add a dark theme to the web app, including the workout charts and the route
+  map. A button in the header switches between light and dark, and the browser
+  remembers the choice. Until the first switch, the app follows the system
+  setting. Stored charts need no new analysis, and downloaded SVG files stay light.
+
+### Changed
+
+- The web app needs a browser from about mid-2024 (Chrome 123, Firefox 120,
+  Safari 17.5) to show its colors.
+- Hide **Fetch 365 days of history** once that history has been fetched.
+
 ## [1.10.0] - 2026-12-24
 
 ### Changed
@@ -233,7 +248,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.10.0...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.11.0...develop
+[1.11.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.8.1...v1.9.0
 [1.8.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.8.0...v1.8.1

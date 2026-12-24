@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useTheme } from './theme';
 
 // The same breakpoint as the tablet rules in styles.css.
 const compactScreen = window.matchMedia('(max-width: 900px)');
@@ -13,6 +14,7 @@ export function ChartFrame({ src, title, onCursor }: {
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const compact = useSyncExternalStore(watchScreen, () => compactScreen.matches);
+  const { theme } = useTheme();
   const [height, setHeight] = useState<number>();
 
   useLayoutEffect(() => {
@@ -33,7 +35,8 @@ export function ChartFrame({ src, title, onCursor }: {
     return () => window.removeEventListener('message', receive);
   }, [onCursor]);
 
-  // A new frame per layout: the old document could otherwise reload itself over the new one.
-  return <iframe key={compact ? 'compact' : 'full'} ref={frame} className="workout-chart" title={title} src={compact ? `${src}&compact=1` : src}
+  // A new frame per layout and theme: the old document could otherwise reload itself over the new one.
+  const url = `${src}${compact ? '&compact=1' : ''}${theme === 'dark' ? '&theme=dark' : ''}`;
+  return <iframe key={url} ref={frame} className="workout-chart" title={title} src={url}
     style={{ height }} sandbox="allow-scripts allow-downloads" referrerPolicy="no-referrer" />;
 }

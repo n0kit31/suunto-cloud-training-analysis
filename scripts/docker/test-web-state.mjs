@@ -94,6 +94,7 @@ async function verifyTrainingContext(store, directory) {
   const job = store.claim(now, lease);
   assert.equal(job.id, sync.id);
   assert.equal(job.history_days, 365);
+  assert.equal(store.status().historyDownloaded, false, 'A regular or unfinished sync is not the full history');
   const index = await listWorkouts({ sinceDays: job.history_days }, now, async () => ({ payload: records }));
   // The actual backfill uses a start date measured from now. Insert the older records too
   // to exercise the interpretation lookback measured from the selected workout.
@@ -101,6 +102,7 @@ async function verifyTrainingContext(store, directory) {
   const olderIndex = await listWorkouts({ modifiedSince: now }, now, async () => ({ payload: records }));
   assert(store.finishSync(job, { ...index, workouts: olderIndex.workouts }, now + 1));
   assert.equal(store.setting('syncWatermark', 0), watermark);
+  assert.equal(store.status().historyDownloaded, true);
   const workoutIds = new Map();
   for (;;) {
     const analysis = store.claim(now + 2, lease);

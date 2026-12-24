@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 export type Status = {
   lastSyncedAt: number | null;
   lastSyncResult: SyncResult | null;
+  historyDownloaded: boolean;
   authorized: boolean | null;
   interpretationAvailability: Record<Provider, boolean>;
   timeZone?: string | null;

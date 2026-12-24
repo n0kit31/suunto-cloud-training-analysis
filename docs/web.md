@@ -18,6 +18,9 @@ Open `http://127.0.0.1:3000`. Set `SUUNTO_WEB_PORT` before starting if you
 need a different local port. FIT upload and playback of stored charts work
 without a Suunto connection. The importer accepts one-session FIT files.
 The interface defaults to English. Select **PL** in the header for Polish.
+The sun or moon button next to it switches between the light and dark theme.
+The browser remembers both choices; the theme follows the system setting until
+you first switch it.
 For local time in both the library and plots, set `SUUNTO_TIMEZONE` to an
 IANA zone such as `Europe/Warsaw` before starting. The default is UTC.
 
@@ -62,7 +65,8 @@ result** in the activity list to see the outcome again after reloading.
 Use **Fetch 365 days of history** to add older Suunto activities to the
 library. The worker uses the same import queue and reuses activities already
 analyzed. Newly downloaded activities become available for AI comparisons as
-their analyses finish. You can also add older FIT files directly.
+their analyses finish. The button disappears once the history has been fetched,
+because regular syncs keep it up to date. You can also add older FIT files directly.
 
 Each sync also refreshes sleep from the Suunto 247 API into the worker's private
 `sleep.json` (the first sync fetches 67 days). Workout charts then show the

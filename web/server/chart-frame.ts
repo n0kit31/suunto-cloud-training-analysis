@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 
 const compactStyle = readFileSync(new URL('./chart-compact.css', import.meta.url), 'utf8');
 const compactScript = readFileSync(new URL('./chart-compact.js', import.meta.url), 'utf8');
+const darkStyle = readFileSync(new URL('./chart-dark.css', import.meta.url), 'utf8');
 const head = '<head>';
 const embedAssets = `<style>main > .help { display: none; }</style><script>
 (() => {
@@ -40,13 +41,14 @@ const embedAssets = `<style>main > .help { display: none; }</style><script>
 
 // Phones and tablets get their own layout of the same stored chart. It changes the
 // chart data, so it has to run between the data block and the inspector script.
-function compactChart(html: string) {
-  const headEnd = html.indexOf('</head>');
+function addCompactScript(html: string) {
   const dataEnd = html.indexOf('</script>', html.indexOf('<script id="chart-data"')) + '</script>'.length;
-  return `${html.slice(0, headEnd)}<style>${compactStyle}</style>${html.slice(headEnd, dataEnd)}
-<script>${compactScript}</script>${html.slice(dataEnd)}`;
+  return `${html.slice(0, dataEnd)}\n<script>${compactScript}</script>${html.slice(dataEnd)}`;
 }
 
-export function embedChart(html: string, compact = false) {
-  return (compact ? compactChart(html) : html).replace(head, () => head + embedAssets);
+export function embedChart(html: string, { compact = false, dark = false } = {}) {
+  const styles = (compact ? compactStyle : '') + (dark ? darkStyle : '');
+  return (compact ? addCompactScript(html) : html)
+    .replace(head, () => head + embedAssets)
+    .replace('</head>', (end) => styles ? `<style>${styles}</style>${end}` : end);
 }
