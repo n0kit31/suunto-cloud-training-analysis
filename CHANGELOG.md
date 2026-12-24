@@ -4,6 +4,8 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-24
+
 ### Fixed
 
 - **Download SVG** in workout details now works in Safari and Firefox, which
@@ -255,7 +257,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.11.0...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.11.1...develop
+[1.11.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.10.0...v1.11.0
 [1.10.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.8.1...v1.9.0
