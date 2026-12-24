@@ -4,6 +4,8 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-24
+
 ### Changed
 
 - Workout details fit phones and tablets up to 900 px wide without sideways
@@ -231,7 +233,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.9.0...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.10.0...develop
+[1.10.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.8.1...v1.9.0
 [1.8.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.8.0...v1.8.1
 [1.8.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.7.1...v1.8.0
