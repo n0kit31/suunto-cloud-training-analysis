@@ -380,11 +380,12 @@ personal reports out of commits and issue attachments.
 
 ## Releases
 
-[**1.11.1**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.11.1)
-fixes the SVG download in Safari and Firefox and the dark route map in Safari.
+[**1.12.0**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.12.0)
+adds EnergySense and lactate threshold tiles to workout details and fits the
+elevation chart to the route.
 See [CHANGELOG.md](../CHANGELOG.md) for release notes and run
 `docker compose run --rm suunto --version` to check the installed version.
 
 Stable releases are maintained on `main` and identified by version tags such
-as `v1.11.1`. Release changes are committed on `develop`, merged into `main`,
+as `v1.12.0`. Release changes are committed on `develop`, merged into `main`,
 and tagged from `main`. Development of subsequent iterations continues on `develop`.
