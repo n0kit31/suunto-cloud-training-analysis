@@ -665,6 +665,7 @@ h1 {
 .laps-scroll { max-width: 100%; overflow-x: auto; border-radius: 0 0 var(--radius) var(--radius); }
 .laps-table tbody th { font-weight: 620; }
 .laps-table tbody td { color: var(--ink); }
+.laps-head-unit { display: none; }
 .interpretation__providers {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
@@ -765,6 +766,10 @@ h1 {
   .stat { padding: 0.8rem; }
   .stat__icon { display: none; }
   .activity-table :is(th, td) { padding-inline: 0.85rem; }
+  .laps-unit { display: none; }
+  .laps-head-unit { display: block; font-size: inherit; font-weight: 500; }
+  .laps-table :is(th, td) { padding-inline: 0.7rem; }
+  .laps-table thead th { vertical-align: top; }
 }
 
 @media (max-width: 690px) {
@@ -806,6 +811,18 @@ h1 {
   .metric-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
   .distance__axis-alternate { visibility: hidden; }
   .metric-card { padding: 0.75rem; }
+  .laps-table { font-size: 0.8125rem; }
+  .laps-table thead { font-size: 0.65rem; }
+  .laps-table thead th { white-space: normal; }
+  .laps-table :is(th, td) { padding: 0.6rem 0.15rem; }
+  .laps-table :is(th, td):first-child { padding-inline: 0.7rem 0.4rem; }
+  .laps-table thead th:first-child { font-size: 0; }
+  .laps-table thead th:first-child::before { content: "#"; font-size: 0.65rem; }
+}
+
+@media (max-width: 480px) {
+  .connection--ready .connection__label { display: none; }
+  .connection--ready { min-height: 36px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

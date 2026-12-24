@@ -1,0 +1,38 @@
+.inspector { position: static; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; padding: 12px; }
+#cursor-status, .actions, .zoom-controls, .timeline { grid-column: 1 / -1; }
+/* Keep the line reserved, so selecting a position does not move the charts. */
+.inspector:has(#pin-cursor:disabled) #cursor-status { visibility: hidden; }
+.actions button { flex: 1 1 auto; }
+button, .zoom-controls select { min-height: 44px; }
+.zoom-controls label { flex: 1 1 180px; }
+.zoom-controls select { display: block; width: 100%; margin: 4px 0 0; padding: 0 10px; font-size: 16px; background: white; border: 1px solid #bac5cf; border-radius: 6px; }
+#reset-zoom { align-self: end; }
+#range-stats { flex-basis: 100%; line-height: 1.5; }
+.timeline { flex-wrap: wrap; gap: 0 12px; }
+.timeline input { flex: 1 0 100%; height: 44px; margin: 0; }
+main { padding: 8px 8px 12px; }
+.chart-sheet { overflow: hidden; }
+.chart-sheet > svg { min-width: 0; }
+.chart-sheet svg { display: block; width: 100%; height: auto; font-family: inherit; }
+.chart-sheet svg text { font-family: system-ui, -apple-system, sans-serif; font-size: 12px; }
+.chart-sheet svg .chart-title { font-size: 15px; font-weight: 650; }
+.chart-sheet svg .chart-note { fill: #526170; }
+/* The readout sits in the title row instead of covering the narrow plot. */
+[data-cursor-panel] > rect { display: none; }
+.chart-sheet svg [data-cursor-panel] > text { font-size: 15px; font-weight: 700; transform: translate(18px, -54px); }
+.chart-intro, .chart-notes { padding: 12px; }
+.chart-intro > svg { width: calc(100% + 24px); margin-inline: -12px; }
+.chart-intro h2, .chart-intro h3 { margin: 18px 0 6px; font-size: 16px; line-height: 1.35; }
+.chart-intro h2:first-child { margin-top: 0; }
+.chart-intro p, .chart-notes p { margin: 6px 0; font-size: 12px; line-height: 1.5; color: #526170; }
+.chart-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+@media (min-width: 560px) { .chart-tiles { grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); } }
+.chart-tile { position: relative; display: grid; align-content: start; gap: 4px; padding: 10px 12px; border: 1px solid; border-radius: 9px; font-size: 12px; line-height: 1.35; }
+.chart-tile > :nth-child(2) { font-size: 19px; }
+.chart-tile > svg { position: absolute; top: 8px; right: 8px; width: 38px; height: 38px; }
+.chart-tile:has(> svg) > :first-child { padding-right: 38px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0 0 4px; padding: 0; list-style: none; font-size: 12px; }
+.chart-legend li { display: flex; align-items: center; gap: 6px; }
+.chart-legend svg { flex: none; width: auto; height: 16px; }
+@media (max-width: 345px) { .chart-sheet svg .chart-title, .chart-sheet svg [data-cursor-panel] > text { font-size: 13px; } }
+@media (max-width: 300px) { .chart-sheet svg .chart-title, .chart-sheet svg [data-cursor-panel] > text { font-size: 12px; } }

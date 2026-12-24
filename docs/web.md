@@ -29,6 +29,11 @@ from the retained FIT, including for older workouts. The OpenStreetMap
 basemap loads automatically and its tile requests reveal the area shown.
 The route is still visible when the basemap tiles are unavailable.
 
+On screens up to 900 px wide the charts are laid out for the screen width,
+and the lap table shows units in its header. Tap a chart or use the time
+slider to read all panels; choose a lap to zoom. The SVG download always
+keeps the full-size chart.
+
 ## Connect Suunto
 
 An approved Suunto API application and valid Developer API subscription are
