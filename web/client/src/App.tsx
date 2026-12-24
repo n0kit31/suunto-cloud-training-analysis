@@ -13,6 +13,7 @@ import type { DateLabels } from './format';
 import { WorkoutDetail } from './WorkoutDetail';
 import { AppSettings } from './AppSettings';
 import { LanguageMenu } from './LanguageMenu';
+import { ThemeToggle } from './theme';
 import { JobErrors } from './JobErrors';
 import { DistanceChart } from './DistanceChart';
 import type { SettingsSection } from './AppSettings';
@@ -68,6 +69,7 @@ function Header({ status, serviceDown, navigate, onSettings }: {
           <span>Suunto Cloud</span>
         </a>
         <div className="topbar-actions">
+          <ThemeToggle />
           <LanguageMenu />
           <button type="button" className={`connection connection--${tone}`} onClick={onSettings}
             aria-label={t('Ustawienia aplikacji')} title={t('Ustawienia aplikacji')}>

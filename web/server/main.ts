@@ -302,7 +302,7 @@ async function main() {
       return failure(reply, 422, 'The workout route could not be read.');
     }
   });
-  app.get<{ Params: { id: string }; Querystring: { lang?: string; embed?: string; compact?: string } }>('/api/workouts/:id/chart', async (request, reply) => {
+  app.get<{ Params: { id: string }; Querystring: { lang?: string; embed?: string; compact?: string; theme?: string } }>('/api/workouts/:id/chart', async (request, reply) => {
     const row = store.workout(request.params.id);
     if (!row?.artifact_id || !isId(row.artifact_id)) {
       return failure(reply, 404, 'This workout has no chart.');
@@ -316,7 +316,9 @@ async function main() {
       .header('Content-Language', language).type('text/html; charset=utf-8');
     const scaled = rescaleArchivedHeartRate(html);
     const chart = language === 'en' && !row.device_model ? scaled : presentChart(scaled, row.sport, language, row.device_model);
-    return reply.send(embedded ? embedChart(chart, request.query.compact === '1') : chart);
+    return reply.send(embedded ? embedChart(chart, {
+      compact: request.query.compact === '1', dark: request.query.theme === 'dark',
+    }) : chart);
   });
 
   app.post<{ Querystring: { history?: string } }>('/api/sync', (request, reply) => {

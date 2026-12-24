@@ -18,6 +18,9 @@ Open `http://127.0.0.1:3000`. Set `SUUNTO_WEB_PORT` before starting if you
 need a different local port. FIT upload and playback of stored charts work
 without a Suunto connection. The importer accepts one-session FIT files.
 The interface defaults to English. Select **PL** in the header for Polish.
+The sun or moon button next to it switches between the light and dark theme.
+The browser remembers both choices; the theme follows the system setting until
+you first switch it.
 For local time in both the library and plots, set `SUUNTO_TIMEZONE` to an
 IANA zone such as `Europe/Warsaw` before starting. The default is UTC.
 

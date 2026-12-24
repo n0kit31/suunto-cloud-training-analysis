@@ -1,0 +1,78 @@
+/* Recolors stored charts through their fill and stroke attributes. The file and the SVG download stay light. */
+:root { color-scheme: dark; color: #f1ecef; background: #191618; }
+.inspector { background: #1f1c1e; border-color: #383236; box-shadow: none; }
+.readout span, .timeline, #cursor-status, .help, .chart-intro p, .chart-notes p { color: #b3a9af; }
+button, .zoom-controls select { color: #f1ecef; background: #292527; border-color: #5c5257; }
+button:hover:enabled { background: #383236; }
+button[aria-pressed="true"] { color: #a9c8f5; background: #1f2d42; border-color: #6fb0e6; }
+:focus-visible { outline-color: #6fb0e6; }
+.timeline input { accent-color: #6fb0e6; }
+.chart-sheet { background: #1f1c1e; border-color: #383236; }
+.chart-sheet svg .chart-note { fill: #b3a9af; }
+
+/* Surfaces, ink and grid */
+svg :is([fill="#ffffff"], [fill="white"]) { fill: #1f1c1e; }
+svg [stroke="white"] { stroke: #1f1c1e; }
+svg[fill="#17212b"], svg [fill="#17212b"] { fill: #f1ecef; }
+svg [stroke="#17212b"] { stroke: #f1ecef; }
+svg [fill="#526170"] { fill: #b3a9af; }
+svg [stroke="#dce1e6"] { stroke: #3d373b; }
+svg [fill="#e8f0f8"] { fill: #26303c; }
+
+/* Tiles: background, border, text */
+svg [fill="#e8f3ff"] { fill: #1f2d42; }
+svg [stroke="#bcd9f5"] { stroke: #3d5577; }
+svg [fill="#225c91"] { fill: #a9c8f5; }
+svg [fill="#e9f7f3"] { fill: #1a3530; }
+svg [stroke="#bcded5"] { stroke: #35655b; }
+svg [fill="#206a5d"] { fill: #8fd6c6; }
+svg [fill="#f0f6fb"] { fill: #222c36; }
+svg [stroke="#d6e4ef"] { stroke: #3b4c5c; }
+svg [fill="#345875"] { fill: #a9c4dc; }
+svg [fill="#f2effb"] { fill: #2d2740; }
+svg [stroke="#ded5f1"] { stroke: #51456f; }
+svg [fill="#544383"] { fill: #c9b9f2; }
+svg [fill="#f3f6f8"] { fill: #292527; }
+svg [stroke="#dce2e7"] { stroke: #4d454a; }
+svg [fill="#e8f5eb"] { fill: #1d3526; }
+svg [stroke="#c5e2cd"] { stroke: #3b6349; }
+svg [fill="#226b3c"] { fill: #93d6a8; }
+svg [fill="#fff4d2"] { fill: #3b2f14; }
+svg [stroke="#edd489"] { stroke: #6b5624; }
+svg [fill="#886000"] { fill: #f0c56a; }
+svg [fill="#fde8e8"] { fill: #42211f; }
+svg [stroke="#efbec2"] { stroke: #7a403a; }
+svg [fill="#a22e36"] { fill: #f6a59c; }
+
+/* HRV history and sleep stages */
+svg [stroke="#226b3c"] { stroke: #93d6a8; }
+svg [stroke="#886000"] { stroke: #f0c56a; }
+svg [stroke="#a22e36"] { stroke: #f6a59c; }
+svg [fill="#d9eddf"] { fill: #24402e; }
+svg [stroke="#33718f"] { stroke: #6fb3d2; }
+svg [stroke="#738796"] { stroke: #9aa9b5; }
+svg [fill="#788795"] { fill: #a0abb5; }
+svg [stroke="#788795"] { stroke: #a0abb5; }
+svg [stroke="#a2adb7"] { stroke: #6f7a84; }
+svg [fill="#4b57a9"] { fill: #4c5ed6; }
+svg [fill="#8d9ce8"] { fill: #7f95ea; }
+svg [fill="#bd75c4"] { fill: #cf63a8; }
+svg [fill="#cad2da"] { fill: #6f676b; }
+
+/* Workout metrics; readouts use the same colors as text */
+svg [fill="#b52f3c"] { fill: #f0808a; }
+svg [stroke="#b52f3c"] { stroke: #f0808a; }
+svg [fill="#24679c"] { fill: #6fb0e6; }
+svg [stroke="#24679c"] { stroke: #6fb0e6; }
+svg [stop-color="#24679c"] { stop-color: #6fb0e6; }
+svg [fill="#27704d"] { fill: #5cbf8d; }
+svg [stroke="#27704d"] { stroke: #5cbf8d; }
+svg [stop-color="#27704d"] { stop-color: #5cbf8d; }
+svg [fill="#b47719"] { fill: #dba144; }
+svg [stroke="#b47719"] { stroke: #dba144; }
+svg [fill="#7554a3"] { fill: #b99ae6; }
+svg [stroke="#7554a3"] { stroke: #b99ae6; }
+svg [fill="#98603a"] { fill: #d69a72; }
+svg [stroke="#98603a"] { stroke: #d69a72; }
+svg [fill="#257c84"] { fill: #55bcc6; }
+svg [stroke="#257c84"] { stroke: #55bcc6; }

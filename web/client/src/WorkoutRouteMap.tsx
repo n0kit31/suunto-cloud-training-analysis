@@ -56,7 +56,7 @@ export default function WorkoutRouteMap({ url, children, cursorTime }: {
     tiles.on('tileerror', () => setTileError(true));
     instance.attributionControl.setPrefix(false);
 
-    const route = polyline(lines, { color: '#c31633', weight: 4, interactive: false }).addTo(instance);
+    const route = polyline(lines, { className: 'route-line', color: '#c31633', weight: 4, interactive: false }).addTo(instance);
     routeMarker(start, 'start', startLabel).addTo(instance);
     routeMarker(finish, 'finish', finishLabel).addTo(instance);
     instance.fitBounds(route.getBounds(), { padding: [26, 26], maxZoom: 17 });

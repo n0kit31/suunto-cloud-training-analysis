@@ -54,10 +54,25 @@ test('Polish chart labels decline the number of nights', () => {
 
 test('compact charts change the chart data before the inspector reads it', () => {
   const html = chartHtml('<svg/>', { title: 'Run', total_seconds: 60, laps: [] }, 'test.svg');
-  const compact = embedChart(html, true);
+  const compact = embedChart(html, { compact: true });
   const order = ['<style>:root', '.chart-tiles', '</head>', 'id="chart-data"', "className = 'chart-intro'", 'Local-only inspection']
     .map(part => compact.indexOf(part));
   assert(order.every(index => index >= 0));
   assert.deepEqual(order, order.toSorted((a, b) => a - b));
   assert.doesNotMatch(embedChart(html), /chart-intro|chart-tiles/);
+});
+
+test('dark charts have a dark color for every report color', async () => {
+  const html = chartHtml('<svg/>', { title: 'Run', total_seconds: 60, laps: [] }, 'test.svg');
+  assert.doesNotMatch(embedChart(html, { compact: true }), /color-scheme: dark/);
+  const dark = embedChart(html, { compact: true, dark: true });
+  const styles = dark.slice(dark.indexOf('color-scheme: dark'), dark.indexOf('</head>'));
+  assert(dark.indexOf('.chart-tiles') < dark.indexOf(styles));
+  const weatherIcon = ['#4389c2', '#639bc4', '#7292ac', '#7778bf', '#cc801b', '#d0dfef', '#e6ac31', '#f7bb4c'];
+  for (const file of ['chart_model.mjs', 'chart_svg.mjs', 'recovery_charts.mjs', 'workout_tiles.mjs', 'interactive.js']) {
+    const source = await readFile(new URL(`../suunto_cloud/reporting/${file}`, import.meta.url), 'utf8');
+    for (const [color] of source.matchAll(/#[0-9a-f]{6}\b/g)) {
+      assert(weatherIcon.includes(color) || styles.includes(`"${color}"`), `${file} uses ${color}`);
+    }
+  }
 });

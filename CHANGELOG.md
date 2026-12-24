@@ -4,6 +4,18 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+### Added
+
+- Add a dark theme to the web app, including the workout charts and the route
+  map. A button in the header switches between light and dark, and the browser
+  remembers the choice. Until the first switch, the app follows the system
+  setting. Stored charts need no new analysis, and downloaded SVG files stay light.
+
+### Changed
+
+- The web app needs a browser from about mid-2024 (Chrome 123, Firefox 120,
+  Safari 17.5) to show its colors.
+
 ## [1.10.0] - 2026-12-24
 
 ### Changed

@@ -29,6 +29,7 @@
   function drawing(parent, viewBox, nodes) {
     const node = document.createElementNS(ns, 'svg');
     node.setAttribute('viewBox', viewBox);
+    node.setAttribute('fill', '#17212b'); // Moved nodes inherited this ink from the full chart.
     node.setAttribute('aria-hidden', 'true');
     node.append(...nodes);
     parent.append(node);
@@ -70,11 +71,13 @@
     for (const group of groups) {
       const tile = html('div', grid, '', 'chart-tile');
       const box = group.querySelector('rect');
-      tile.style.background = box.getAttribute('fill');
-      tile.style.borderColor = box.getAttribute('stroke');
+      // Computed colors also carry the dark theme.
+      const { fill, stroke } = getComputedStyle(box);
+      tile.style.background = fill;
+      tile.style.borderColor = stroke;
       for (const text of group.querySelectorAll(':scope > text')) {
         const line = html(text.getAttribute('font-weight') ? 'strong' : 'span', tile, text.textContent);
-        line.style.color = text.getAttribute('fill') ?? '';
+        line.style.color = getComputedStyle(text).fill;
       }
       const icon = group.querySelector('[data-weather-icon]');
       if (icon) drawing(tile, '0 0 58 54', icon.childNodes);
