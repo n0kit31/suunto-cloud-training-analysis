@@ -9,6 +9,15 @@ function watchScreen(notify: () => void) {
   return () => compactScreen.removeEventListener('change', notify);
 }
 
+function saveSvg(name: string, svg: string) {
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function ChartFrame({ src, title, onCursor }: {
   src: string; title: string; onCursor: (time: number | null) => void;
 }) {
@@ -25,6 +34,10 @@ export function ChartFrame({ src, title, onCursor }: {
       if (message?.type === 'suunto-chart-cursor') {
         const time = message.time;
         if (time === null || (Number.isFinite(time) && time >= 0)) onCursor(time);
+        return;
+      }
+      if (message?.type === 'suunto-chart-download') {
+        if (typeof message.svg === 'string' && /^[\w.-]+\.svg$/.test(message.name)) saveSvg(message.name, message.svg);
         return;
       }
       if (message?.type !== 'suunto-chart-height' || !Number.isSafeInteger(message.height) ||

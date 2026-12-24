@@ -8,6 +8,16 @@ const embedAssets = `<style>main > .help { display: none; }</style><script>
 (() => {
   if (window.parent === window) return;
   document.documentElement.style.overflowY = 'hidden';
+  // Safari and Firefox block a blob download from this sandboxed frame, so the page saves the file.
+  const createObjectURL = URL.createObjectURL;
+  let file;
+  URL.createObjectURL = blob => createObjectURL.call(URL, file = blob);
+  document.addEventListener('click', async event => {
+    const link = event.target.closest('a[download]');
+    if (!link) return;
+    event.preventDefault();
+    window.parent.postMessage({ type: 'suunto-chart-download', name: link.download, svg: await file.text() }, '*');
+  });
   document.addEventListener('DOMContentLoaded', () => {
     let previousHeight = 0;
     const sendHeight = () => {

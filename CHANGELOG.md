@@ -4,6 +4,13 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Download SVG** in workout details now works in Safari and Firefox, which
+  blocked the file because the chart runs in an isolated frame.
+- In Safari, the route map follows the dark theme and the language button keeps
+  its full width.
+
 ## [1.11.0] - 2026-12-24
 
 ### Added
