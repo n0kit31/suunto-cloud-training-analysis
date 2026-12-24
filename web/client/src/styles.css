@@ -673,6 +673,54 @@ h1 {
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
+.effort-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.effort-tiles .metric-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  gap: 0.2rem 0.9rem;
+  padding-block: 0.75rem;
+}
+.effort-tiles .metric-card > * { grid-column: 2; }
+.effort-tiles .metric-card dd { font-size: 1.3rem; }
+.effort-tiles small { color: var(--muted); font-size: 0.88rem; font-weight: 500; letter-spacing: 0; }
+.effort-tiles .metric-card .effort-tiles__details {
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+.effort-tiles .metric-card > :is(.battery, .threshold-gauge) { grid-area: 1 / 1 / span 3; align-self: center; }
+.battery {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  width: 26px;
+  height: 54px;
+  margin-top: 4px;
+  padding: 2px;
+  border: 2px solid var(--muted);
+  border-radius: 6px;
+}
+.battery::before {
+  position: absolute;
+  inset: -6px 6px auto;
+  height: 4px;
+  content: "";
+  background: var(--muted);
+  border-radius: 2px 2px 0 0;
+}
+.battery > span { width: 100%; border-radius: 2px; background: light-dark(#2f8a50, #5cbf8d); }
+.battery--low > span { background: light-dark(#c07a10, #dba144); }
+.battery--empty > span { background: light-dark(#c31633, #e5484d); }
+.threshold-gauge svg { display: block; width: 84px; }
+.threshold-gauge path { fill: none; stroke: light-dark(#8b8589, #8f898c); stroke-width: 8; }
+.threshold-gauge path:nth-of-type(2) { stroke: light-dark(#24679c, #4f9ad6); }
+.threshold-gauge path:nth-of-type(3) { stroke: light-dark(#2f8a50, #4cb57c); }
+.threshold-gauge path:nth-of-type(4) { stroke: light-dark(#c76a0a, #e8923a); }
+.threshold-gauge path:nth-of-type(5) { stroke: light-dark(#c31633, #e5484d); }
+.threshold-gauge circle { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
 .workout-chart {
   display: block;
   width: 100%;
@@ -841,6 +889,7 @@ h1 {
   .activity-table .table-state .source-label { margin-top: 0; }
   .mobile-label { display: block; color: var(--muted); font-size: 0.8rem; }
   .metric-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .effort-tiles { grid-template-columns: 1fr; }
   .distance__axis-alternate { visibility: hidden; }
   .metric-card { padding: 0.75rem; }
   .laps-table { font-size: 0.8125rem; }
