@@ -71,7 +71,7 @@ function Header({ status, serviceDown, navigate, onSettings }: {
           <LanguageMenu />
           <button type="button" className={`connection connection--${tone}`} onClick={onSettings}
             aria-label={t('Ustawienia aplikacji')} title={t('Ustawienia aplikacji')}>
-            <Watch size={16} aria-hidden="true" />{t(label)}<Settings size={15} aria-hidden="true" />
+            <Watch size={16} aria-hidden="true" /><span className="connection__label">{t(label)}</span><Settings size={15} aria-hidden="true" />
           </button>
         </div>
       </div>

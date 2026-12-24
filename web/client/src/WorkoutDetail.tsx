@@ -38,6 +38,12 @@ const lapColumns = [
   { label: 'Podejścia', value: (lap: Lap, language: Language) => numeric(lap.ascentM, 'm', true, language) },
 ];
 
+// Phones and tablets show the unit once in the column header instead of in every cell.
+function splitUnit(text: string) {
+  const at = text.lastIndexOf('\u00a0');
+  return at < 0 ? [text, ''] : [text.slice(0, at), text.slice(at + 1)];
+}
+
 function Laps({ laps }: { laps: Lap[] }) {
   const { language, t } = useLanguage();
   if (!laps.length) return null;
@@ -52,12 +58,15 @@ function Laps({ laps }: { laps: Lap[] }) {
       <div className="laps-scroll" tabIndex={0} role="region" aria-label={t("Tabela okrążeń")}>
         <table className="laps-table">
           <thead><tr><th scope="col">{t("Okrążenie")}</th>{columns.map((column) => (
-            <th scope="col" key={column.label}>{t(column.label)}</th>
+            <th scope="col" key={column.label}>{t(column.label).replace('Podejścia', 'Podej\u00adścia')}<small className="laps-head-unit">
+              {laps.map((lap) => splitUnit(column.value(lap, language))[1]).find(Boolean)}
+            </small></th>
           ))}</tr></thead>
           <tbody>{laps.map((lap, position) => (
-            <tr key={lap.index}><th scope="row">{position + 1}</th>{columns.map((column) => (
-              <td key={column.label}>{column.value(lap, language)}</td>
-            ))}</tr>
+            <tr key={lap.index}><th scope="row">{position + 1}</th>{columns.map((column) => {
+              const [value, unit] = splitUnit(column.value(lap, language));
+              return <td key={column.label}>{value}{unit && <span className="laps-unit">{'\u00a0'}{unit}</span>}</td>;
+            })}</tr>
           ))}</tbody>
         </table>
       </div>

@@ -217,6 +217,8 @@ async function verifyFitImport(bytes) {
     assert.match(embedded.data, /suunto-chart-height/);
     assert.match(embedded.data, /suunto-chart-cursor/);
     assert.match(embedded.data, /main > \.help \{ display: none; \}/);
+    assert.doesNotMatch(embedded.data, /chart-intro/);
+    assert.match(await data(path + '/chart?embed=1&compact=1&lang=' + language), /chart-intro/);
   }
   assert.doesNotMatch(chart.data, /suunto-chart-height|suunto-chart-cursor/);
   const preview = await data(path + '/route');

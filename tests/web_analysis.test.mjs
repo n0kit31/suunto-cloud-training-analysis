@@ -3,7 +3,9 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { chartHtml } from '../suunto_cloud/reporting/interactive.mjs';
 import { analyzeFit } from '../suunto_cloud/web_analysis.mjs';
+import { embedChart } from '../web/server/chart-frame.ts';
 import { presentChart } from '../web/server/chart-language.ts';
 import { fitActivity } from './support/fit.mjs';
 
@@ -48,4 +50,14 @@ test('Polish chart labels decline the number of nights', () => {
     ['1 noc', '2 noce', '5 nocy', '12 nocy', '22 noce', '60 nocy', '104 noce']);
   assert.match(polish, />3\/7 nocy · obliczone</);
   assert.equal(presentChart(html, 'Running', 'en', null), html);
+});
+
+test('compact charts change the chart data before the inspector reads it', () => {
+  const html = chartHtml('<svg/>', { title: 'Run', total_seconds: 60, laps: [] }, 'test.svg');
+  const compact = embedChart(html, true);
+  const order = ['<style>:root', '.chart-tiles', '</head>', 'id="chart-data"', "className = 'chart-intro'", 'Local-only inspection']
+    .map(part => compact.indexOf(part));
+  assert(order.every(index => index >= 0));
+  assert.deepEqual(order, order.toSorted((a, b) => a - b));
+  assert.doesNotMatch(embedChart(html), /chart-intro|chart-tiles/);
 });

@@ -4,6 +4,14 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+### Changed
+
+- Workout details fit phones and tablets up to 900 px wide without sideways
+  scrolling. Charts are laid out for the screen width with readable labels,
+  tiles and legends wrap, and the lap table shows units once in its header.
+  This also applies to stored charts, without a new analysis. The desktop
+  layout is unchanged.
+
 ## [1.9.0] - 2026-12-23
 
 ### Added

@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+
+const compactStyle = readFileSync(new URL('./chart-compact.css', import.meta.url), 'utf8');
+const compactScript = readFileSync(new URL('./chart-compact.js', import.meta.url), 'utf8');
 const head = '<head>';
 const embedAssets = `<style>main > .help { display: none; }</style><script>
 (() => {
@@ -19,7 +23,7 @@ const embedAssets = `<style>main > .help { display: none; }</style><script>
     const slider = document.getElementById('cursor-slider');
     const overlay = document.querySelector('[data-cursor-overlay]');
     if (!slider || !overlay) return;
-    let previousTime = null;
+    let previousTime; // The first message clears a cursor left by an earlier load.
     const sendCursor = () => {
       const time = overlay.getAttribute('visibility') === 'visible' ? Number(slider.value) : null;
       if (time === previousTime) return;
@@ -34,6 +38,15 @@ const embedAssets = `<style>main > .help { display: none; }</style><script>
 })();
 </script>`;
 
-export function embedChart(html: string) {
-  return html.replace(head, head + embedAssets);
+// Phones and tablets get their own layout of the same stored chart. It changes the
+// chart data, so it has to run between the data block and the inspector script.
+function compactChart(html: string) {
+  const headEnd = html.indexOf('</head>');
+  const dataEnd = html.indexOf('</script>', html.indexOf('<script id="chart-data"')) + '</script>'.length;
+  return `${html.slice(0, headEnd)}<style>${compactStyle}</style>${html.slice(headEnd, dataEnd)}
+<script>${compactScript}</script>${html.slice(dataEnd)}`;
+}
+
+export function embedChart(html: string, compact = false) {
+  return (compact ? compactChart(html) : html).replace(head, () => head + embedAssets);
 }
