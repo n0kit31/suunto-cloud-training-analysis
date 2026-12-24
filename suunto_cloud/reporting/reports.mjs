@@ -28,7 +28,7 @@ function chartExplanations(chart) {
     'HR values in tables and analysis come from source data.', '',
     'Pace chart: centered 15 s moving median. Elevation chart: centered 15 s moving average. ' +
     'Both reset at pauses and measurement gaps >2 s. Pace gaps are connected linearly on the chart only; elevation gaps remain visible. ' +
-    'No source samples are added. Their axes use twice the smoothed min-max span around its midpoint, with minimum data spans of 0.5 min/km and 1 m. ' +
+    'No source samples are added. The pace axis uses twice the smoothed min-max span around its midpoint; the elevation axis adds 10% of that span at each end. Minimum data span for pace: 0.5 min/km. Minimum elevation axis: 2 m. ' +
     'Pace bounds shift upward if needed to keep the lower limit nonnegative. Smoothing affects charts only.', '',
     'Additional charts are included only when their measurements exist. Power: 15 s mean and filled line. Speed: 15 s median in km/h and filled line. ' +
     'Cadence, ground contact and estimated step length: observed dots (reduced preserving extrema) with a 15 s median trend, no area fill. ' +

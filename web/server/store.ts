@@ -57,6 +57,18 @@ export interface WorkoutRow {
   analysis_version: number;
 }
 
+// Suunto keeps these estimates in the workout record, not in the FIT, so stored workouts need no new analysis.
+function watchEstimates(cloudJson: string | null): Fields {
+  const cloud = cloudJson ? JSON.parse(cloudJson) as { extensions?: Fields[] } : null;
+  const summary = cloud?.extensions?.find((extension) => extension.type === 'SummaryExtension');
+  return summary ? {
+    enduranceEndPercent: summary.finalEndurance,
+    enduranceLowestPercent: summary.minimumEndurance,
+    enduranceDistanceM: summary.curEnduranceDistance,
+    thresholdHr: summary.lacticThHr,
+  } : {};
+}
+
 export function workoutSummary(row: WorkoutRow) {
   return {
     id: row.id, startedAt: row.started_at, sport: row.sport, distanceM: row.distance_m,
@@ -338,7 +350,7 @@ export class Store {
     const interpretations = { openai: this.interpretation(row, 'openai'), claude: this.interpretation(row, 'claude') };
     return {
       ...workoutSummary(row),
-      metrics: analysis?.metrics ?? {},
+      metrics: { ...analysis?.metrics, ...watchEstimates(row.cloud_json) },
       laps: analysis?.laps ?? [],
       observations: analysis?.observations ?? [],
       chart: Boolean(analysis?.chart && row.artifact_id),

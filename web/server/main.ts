@@ -19,7 +19,7 @@ import { embedChart } from './chart-frame.ts';
 import { artifactDirectory, isId, Store, uploadDirectory } from './store.ts';
 import { trainingHistoryDays } from './training-context.ts';
 import { distanceTotals, namedSports, periodStarts } from './distance.ts';
-import { rescaleArchivedHeartRate } from '../../suunto_cloud/reporting/heart_rate_axis.mjs';
+import { rescaleArchivedAxes } from '../../suunto_cloud/reporting/axes.mjs';
 
 const maxFitBytes = 64 * 1024 * 1024;
 const maxFiles = 10;
@@ -314,7 +314,7 @@ async function main() {
     const embedded = request.query.embed === '1';
     reply.header('Content-Security-Policy', chartPolicy)
       .header('Content-Language', language).type('text/html; charset=utf-8');
-    const scaled = rescaleArchivedHeartRate(html);
+    const scaled = rescaleArchivedAxes(html);
     const chart = language === 'en' && !row.device_model ? scaled : presentChart(scaled, row.sport, language, row.device_model);
     return reply.send(embedded ? embedChart(chart, {
       compact: request.query.compact === '1', dark: request.query.theme === 'dark',

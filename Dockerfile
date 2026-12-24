@@ -10,7 +10,7 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 FROM node:24-bookworm-slim AS runtime
 
 LABEL org.opencontainers.image.title="Suunto Cloud Training Analysis" \
-      org.opencontainers.image.version="1.11.1" \
+      org.opencontainers.image.version="1.12.0" \
       org.opencontainers.image.licenses="GPL-3.0-or-later"
 
 COPY --from=node-dependencies /usr/local/LICENSE /usr/local/share/doc/node/LICENSE
@@ -41,7 +41,7 @@ COPY web/tsconfig.json ./
 COPY web/client ./client
 COPY web/server ./server
 COPY web/shared ./shared
-COPY suunto_cloud/reporting/heart_rate_axis.* /build/suunto_cloud/reporting/
+COPY suunto_cloud/reporting/axes.* /build/suunto_cloud/reporting/
 RUN chmod -R a+rX package.json server shared \
     && npm run check && npm run build \
     && npm prune --omit=dev --ignore-scripts --no-audit --no-fund
@@ -56,7 +56,7 @@ COPY --from=web-build /build/web/shared ./shared
 COPY --from=web-build /build/web/dist ./dist
 COPY --from=node-dependencies /dependencies/node_modules /app/node_modules
 COPY suunto_cloud/fit/*.cjs /app/suunto_cloud/fit/
-COPY suunto_cloud/reporting/heart_rate_axis.mjs /app/suunto_cloud/reporting/
+COPY suunto_cloud/reporting/axes.mjs /app/suunto_cloud/reporting/
 COPY LICENSE THIRD_PARTY_NOTICES.md ./
 RUN chmod -R a+rX /app/suunto_cloud
 ENV NODE_ENV=production SUUNTO_WEB_DIST=/app/web/dist

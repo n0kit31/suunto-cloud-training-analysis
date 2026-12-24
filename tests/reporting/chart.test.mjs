@@ -5,7 +5,7 @@ import test from 'node:test';
 import { summarizeFit } from '../../suunto_cloud/analysis/fit.mjs';
 import { interactionPayload, prepareChart } from '../../suunto_cloud/reporting/chart_model.mjs';
 import { workoutChart } from '../../suunto_cloud/reporting/chart_svg.mjs';
-import { rescaleArchivedHeartRate } from '../../suunto_cloud/reporting/heart_rate_axis.mjs';
+import { rescaleArchivedAxes } from '../../suunto_cloud/reporting/axes.mjs';
 import { chartHtml } from '../../suunto_cloud/reporting/interactive.mjs';
 import { fileURLToPath } from 'node:url';
 
@@ -38,7 +38,7 @@ test('workout chart rescales heart rate while preserving the recorded v1.4.0 tim
 
   const archived = workoutChart(decoded, analysis, cloud, [65, 190]);
   const originalHtml = chartHtml(archived.svg, archived.interaction, 'test.svg');
-  const upgraded = rescaleArchivedHeartRate(originalHtml);
+  const upgraded = rescaleArchivedAxes(originalHtml);
   const chartData = upgraded.split('<script id="chart-data" type="application/json">')[1].split('</script>')[0];
   const heartRatePlot = upgraded.match(/<g data-metric="heart-rate"[^>]*>[\s\S]*?<\/g>/)[0];
   assert.match(heartRatePlot, /text-anchor="end">80<\/text>/);
@@ -48,12 +48,51 @@ test('workout chart rescales heart rate while preserving the recorded v1.4.0 tim
     ...archived.interaction,
     panels: [{ ...archived.interaction.panels[0], lo: 80, hi: 153 }, ...archived.interaction.panels.slice(1)],
   });
-  assert.equal(rescaleArchivedHeartRate(upgraded), upgraded);
+  assert.equal(rescaleArchivedAxes(upgraded), upgraded);
 
   decoded.records[25].heart_rate = 200;
   const withSpike = prepareChart(decoded, summarizeFit(decoded), cloud);
   assert.equal(withSpike.panels[0].hi, 220);
   assert.ok(Math.max(...withSpike.panels[0].groups[0].map(([, bpm]) => bpm)) < 200);
+});
+
+test('elevation fills the panel with 10% to spare, also in charts stored with the doubled axis', () => {
+  const at = seconds => new Date(Date.parse('2021-09-08T01:46:40Z') + seconds * 1000).toISOString();
+  const run = altitude => {
+    const decoded = {
+      sessions: [{ sport: 'running' }],
+      events: [{ event: 'timer', event_type: 'start', timestamp: at(0) }, { event: 'timer', event_type: 'stop', timestamp: at(120) }],
+      records: Array.from({ length: 121 }, (_, second) => ({ timestamp: at(second), altitude: altitude(second), distance: second * 3 })),
+    };
+    return [decoded, summarizeFit(decoded), { activity_name: 'Running', start_local: '2021-09-08T03:46:40+02:00' }];
+  };
+  const elevation = chart => chart.interaction.panels.find(({ key }) => key === 'elevation');
+  const hill = run(second => second < 40 ? 100 : second < 80 ? 150 : 90);
+  const current = workoutChart(...hill);
+  assert.deepEqual([elevation(current).lo, elevation(current).hi], [84, 156]);
+  const flat = elevation(workoutChart(...run(() => 50)));
+  assert.deepEqual([flat.lo, flat.hi], [49, 51]);
+
+  const currentHtml = chartHtml(current.svg, current.interaction, 'test.svg');
+  assert.equal(rescaleArchivedAxes(currentHtml), currentHtml);
+  // The same plot on the old axis: twice the 90–150 m span around its midpoint.
+  const { top } = elevation(current);
+  const old = y => (top + (180 - (156 - (Number(y) - top) / 170 * 72)) / 120 * 170).toFixed(2);
+  const plot = current.svg.match(/<g data-metric="elevation"[\s\S]*?<\/g>/)[0];
+  let tick = 0;
+  const oldPlot = plot
+    .replace(/(text-anchor="end">)\d+/g, (_match, start) => start + (60 + tick++ * 24))
+    .replace(/points="([^"]+)"/g, (_match, points) => `points="${points.split(' ').map(point => {
+      const [x, y] = point.split(',');
+      return Number(y) === top + 170 ? point : `${x},${old(y)}`;
+    }).join(' ')}"`);
+  const archived = structuredClone(current.interaction);
+  Object.assign(elevation({ interaction: archived }), { lo: 60, hi: 180 });
+  const upgraded = rescaleArchivedAxes(chartHtml(current.svg.replace(plot, oldPlot), archived, 'test.svg'));
+  const numbers = html => html.match(/<g data-metric="elevation"[\s\S]*?<\/g>/)[0].match(/-?\d+(\.\d+)?/g).map(Number);
+  const wanted = numbers(currentHtml);
+  numbers(upgraded).forEach((value, index) => assert.ok(Math.abs(value - wanted[index]) < 0.02));
+  assert.notEqual(oldPlot, plot);
 });
 
 test('chart HTML prevents data from closing a script element', () => {

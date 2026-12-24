@@ -77,7 +77,8 @@ reports in `../reports/`, and charts in `../visualizations/`.
 Charts use active workout time: pauses are removed from the time axis and have
 no separate markers. The heart-rate axis starts at 80 bpm and ends 10% above
 the highest active sample, rounded up to a whole bpm. Use
-`charts --hr-range MIN MAX` to override the range. Other axes double the displayed min–max span,
+`charts --hr-range MIN MAX` to override the range. The elevation axis adds 10% of the min–max span at each end,
+and covers at least 2 m. Other axes double the displayed min–max span,
 with minimum spans for flat data and nonnegative bounds for unsigned metrics.
 Smoothing uses centered 15 s windows and resets at pauses and measurement gaps
 over 2 s. Heart rate and pace gaps are connected linearly on the chart only;
@@ -379,11 +380,12 @@ personal reports out of commits and issue attachments.
 
 ## Releases
 
-[**1.11.1**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.11.1)
-fixes the SVG download in Safari and Firefox and the dark route map in Safari.
+[**1.12.0**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.12.0)
+adds EnergySense and lactate threshold tiles to workout details and fits the
+elevation chart to the route.
 See [CHANGELOG.md](../CHANGELOG.md) for release notes and run
 `docker compose run --rm suunto --version` to check the installed version.
 
 Stable releases are maintained on `main` and identified by version tags such
-as `v1.11.1`. Release changes are committed on `develop`, merged into `main`,
+as `v1.12.0`. Release changes are committed on `develop`, merged into `main`,
 and tagged from `main`. Development of subsequent iterations continues on `develop`.

@@ -10,6 +10,7 @@ import type { Detail, Lap } from './api';
 import { errorLabel } from './api';
 import { StatePanel } from './components';
 import { ChartFrame } from './ChartFrame';
+import { EffortTiles } from './EffortTiles';
 import { WorkoutRoute } from './WorkoutRoute';
 import { distance, duration, missing, numeric, observationText, pace } from './format';
 import type { DateLabels } from './format';
@@ -167,6 +168,7 @@ export function WorkoutDetail({ workout, dates, retry, ...interpretationActions 
           </div>
         ))}
       </dl>
+      <EffortTiles metrics={metrics} avgHr={workout.avgHr} />
 
       {['queued', 'running'].includes(workout.status) && <StatePanel icon={workout.status === 'running'
         ? <LoaderCircle className="spinning" size={23} aria-hidden="true" /> : <Clock3 size={23} aria-hidden="true" />}
