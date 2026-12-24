@@ -5,6 +5,7 @@ import test from 'node:test';
 import { chartSummary } from '../../suunto_cloud/analysis/chart_summary.mjs';
 import { cloudMetrics } from '../../suunto_cloud/analysis/cloud_metrics.mjs';
 import { summarizeFit } from '../../suunto_cloud/analysis/fit.mjs';
+import { prepareChart } from '../../suunto_cloud/reporting/chart_model.mjs';
 import { workoutChart } from '../../suunto_cloud/reporting/chart_svg.mjs';
 import { summaryObservations } from '../../suunto_cloud/reporting/summary.mjs';
 import { summaryFields } from '../../suunto_cloud/web_analysis.mjs';
@@ -21,6 +22,17 @@ function chartFingerprint(chart) {
   return createHash('sha256').update(canonical).digest('hex');
 }
 
+// The elevation axis changed on purpose after v1.4.0. Put its old range back so the
+// fingerprint still covers every point and every other axis.
+function withOriginalElevationAxis(chart, model) {
+  const altitude = model?.panels.find(({ key }) => key === 'elevation')?.groups.flat().map(([, value]) => value);
+  if (!altitude) return chart;
+  const low = Math.min(...altitude), high = Math.max(...altitude);
+  const span = Math.max(high - low, 1);
+  const lo = (low + high) / 2 - span;
+  return { ...chart, panels: chart.panels.map(panel => panel.key === 'elevation' ? { ...panel, lo, hi: lo + 2 * span } : panel) };
+}
+
 for (const [name, { decoded, cloud: source, zone }] of Object.entries(decodedCases())) {
   test(`v1.4.0 parity for synthetic ${name} FIT data`, () => {
     const expected = baseline[name];
@@ -30,6 +42,7 @@ for (const [name, { decoded, cloud: source, zone }] of Object.entries(decodedCas
     assert.deepEqual(analysis, expected.analysis);
     assert.deepEqual(summaryFields(cloud, decoded), expected.summary);
     assert.deepEqual(summaryObservations(chartSummary(cloud, analysis)), expected.observations);
-    assert.equal(chartFingerprint(chart), expected.chartSha256);
+    const original = withOriginalElevationAxis(chart, prepareChart(decoded, analysis, cloud, [65, 190], true));
+    assert.equal(chartFingerprint(original), expected.chartSha256);
   });
 }

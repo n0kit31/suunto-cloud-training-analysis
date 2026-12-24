@@ -77,7 +77,8 @@ reports in `../reports/`, and charts in `../visualizations/`.
 Charts use active workout time: pauses are removed from the time axis and have
 no separate markers. The heart-rate axis starts at 80 bpm and ends 10% above
 the highest active sample, rounded up to a whole bpm. Use
-`charts --hr-range MIN MAX` to override the range. Other axes double the displayed min–max span,
+`charts --hr-range MIN MAX` to override the range. The elevation axis adds 10% of the min–max span at each end,
+and covers at least 2 m. Other axes double the displayed min–max span,
 with minimum spans for flat data and nonnegative bounds for unsigned metrics.
 Smoothing uses centered 15 s windows and resets at pauses and measurement gaps
 over 2 s. Heart rate and pace gaps are connected linearly on the chart only;

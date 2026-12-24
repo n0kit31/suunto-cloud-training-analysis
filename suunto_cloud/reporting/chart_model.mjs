@@ -1,8 +1,8 @@
 import { activityLabel, footActivity } from '../activities.mjs';
 import { gradeSamples } from '../analysis/chart_metrics.mjs';
 import { activeSamples, lowerBound, number, seconds, stepLength, sum, timerRanges } from '../analysis/metrics.mjs';
+import { elevationAxis, heartRateAxis } from './axes.mjs';
 import { fixed } from './format.mjs';
-import { heartRateAxis } from './heart_rate_axis.mjs';
 
 export const WIDTH = 1200, LEFT = 85, RIGHT = 40;
 export const PLOT_WIDTH = WIDTH - LEFT - RIGHT;
@@ -100,7 +100,7 @@ export function prepareChart(data, analysis, cloud, hrRange = null, interactive 
   if (pace.length) panels.push(panel('pace', 'Pace (min/km) · 15 s moving median', [pace.flat()],
     doubledRange(pace, 0.5, true), '#24679c', 'min/km', { inverted: true }));
   if (altitude.length) panels.push(panel('elevation', 'Elevation (m above sea level) · 15 s moving average', altitude,
-    doubledRange(altitude, 1), '#27704d', 'm'));
+    elevationAxis(altitude.flat()), '#27704d', 'm'));
 
   function addMetric(key, title, observations, color, unit, minimumSpan, {
     smooth = movingAverage, style = 'area', digits = 0, nonnegative = true,

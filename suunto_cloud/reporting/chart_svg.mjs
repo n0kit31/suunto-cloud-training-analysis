@@ -2,6 +2,7 @@ import {
   LEFT, PANEL_HEIGHT, PANEL_SPACING, PLOT_WIDTH, RIGHT, TICK_SECONDS, WIDTH,
   interactionPayload, panelGeometry, panelY, prepareChart,
 } from './chart_model.mjs';
+import { axisNotes } from './axes.mjs';
 import { duration, escape, fixed } from './format.mjs';
 import { workoutHighlights } from '../analysis/workout_highlights.mjs';
 import { workoutTiles } from './workout_tiles.mjs';
@@ -103,8 +104,7 @@ export function renderChart(chart, header, headerOffset, recovery = null) {
       'Pace: centered 15 s moving median. Elevation: centered 15 s moving average. ' +
       'Smoothing resets at pauses and gaps over 2 s. Pace gaps are connected linearly on the chart only; ' +
       'elevation retains measurement gaps. ' +
-      'Pace and elevation axes double the smoothed min-max span around its midpoint; ' +
-      'pace is bounded below by zero. Minimum data spans: 0.5 min/km and 1 m. ' +
+      `${axisNotes.spans} around its midpoint; pace is bounded below by zero. ${axisNotes.minimums} ` +
       'Power: 15 s mean. Speed: 15 s median. Cadence, contact and estimated step length: ' +
       'observed dots with a 15 s median trend, without area fill. Dots are reduced preserving extrema. ' +
       'Cadence uses steps/min for running/walking and rpm otherwise. Step length = 30 * speed / cadence. ' +
@@ -121,7 +121,7 @@ export function renderChart(chart, header, headerOffset, recovery = null) {
   ];
   chart.panels.forEach((panel, index) => lines.push(...renderPanel(panel, index, chart, headerOffset, x)));
   lines.push(
-    `<text x="85" y="${height - 35}" font-size="14">15 s smoothing; HR/pace gaps connected only on chart. Other gaps retained. Non-HR axes: doubled min-max span.</text>`,
+    `<text x="85" y="${height - 35}" font-size="14">15 s smoothing; HR/pace gaps connected only on chart. Other gaps retained. ${axisNotes.footer}</text>`,
     `<text x="85" y="${height - 15}" font-size="14">Dots: observed samples + median trend. Grade: 50 m rise/run; green uphill, blue downhill. Missing metrics omitted.</text>`,
     '</g></svg>',
   );

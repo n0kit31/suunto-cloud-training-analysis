@@ -4,6 +4,20 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+### Added
+
+- Show Suunto EnergySense and the lactate threshold in workout details: a battery
+  with the energy left at the end of a run, and a color gauge with how far the
+  maximum heart rate stayed below or went above the threshold. Suunto provides
+  these values from watch software 2.59. Stored workouts need no new analysis.
+
+### Changed
+
+- Fit the elevation chart to the route: the axis runs from the lowest to the
+  highest point plus 10% at each end, and covers at least 2 m, so climbs and
+  descents are easier to see.
+  Charts already stored in the web library use the new axis as well.
+
 ## [1.11.1] - 2026-12-24
 
 ### Fixed
