@@ -505,7 +505,7 @@ export function App() {
                     : <Upload size={18} aria-hidden="true" />}
                   {t(pending === 'import' ? 'Wysyłanie plików…' : 'Importuj FIT')}
                 </button>
-                {status.data?.authorized && <button className="button" type="button"
+                {status.data?.authorized && !status.data.historyDownloaded && <button className="button" type="button"
                   disabled={Boolean(pending) || Boolean(status.error) || syncBusy || rateLimited}
                   onClick={() => void synchronize(true)}>
                   <History size={18} aria-hidden="true" />

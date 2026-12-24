@@ -15,6 +15,7 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 - The web app needs a browser from about mid-2024 (Chrome 123, Firefox 120,
   Safari 17.5) to show its colors.
+- Hide **Fetch 365 days of history** once that history has been fetched.
 
 ## [1.10.0] - 2026-12-24
 

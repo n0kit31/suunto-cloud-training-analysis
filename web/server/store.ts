@@ -249,6 +249,7 @@ export class Store {
     return {
       lastSyncedAt: this.setting<number | null>('lastSyncedAt', null),
       lastSyncResult: this.lastSyncResult(),
+      historyDownloaded: this.historyDownloaded(),
       authorized,
       interpretationAvailable: this.interpretationAvailable('openai'),
       interpretationAvailability: {
@@ -436,6 +437,13 @@ export class Store {
       status: status === 'superseded' ? 'failed' : status === 'done' && pending > 0 ? 'running' : status,
       error, added, updated, failed,
     };
+  }
+
+  // Regular syncs keep a finished backfill complete, so it is needed only once.
+  private historyDownloaded() {
+    return this.db.prepare(`
+      SELECT 1 FROM jobs WHERE workout_id IS NULL AND kind = 'sync' AND status = 'done' AND history_days >= ? LIMIT 1
+    `).get(trainingHistoryDays) !== undefined;
   }
 
   private lastSyncResult() {
