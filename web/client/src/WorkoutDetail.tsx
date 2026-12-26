@@ -2,7 +2,7 @@ import { useLanguage } from './i18n';
 import type { Language } from './i18n';
 import { providers, providerNames } from '../../shared/providers';
 import type { Provider } from '../../shared/providers';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Activity, ChartNoAxesCombined, CircleAlert, Clock3, HeartPulse, ListOrdered, LoaderCircle, RefreshCw, Route, Sparkles, Timer,
 } from 'lucide-react';
@@ -14,6 +14,7 @@ import { EffortTiles } from './EffortTiles';
 import { WorkoutRoute } from './WorkoutRoute';
 import { distance, duration, missing, numeric, observationText, pace } from './format';
 import type { DateLabels } from './format';
+import { zoneLimits } from './route-position';
 
 const detailMetrics = [
   { key: 'maxHr', label: 'Maksymalne tętno', unit: 'ud./min', whole: true },
@@ -130,10 +131,11 @@ function ProviderInterpretation({ provider, workout, dates, interpretationAvaila
 function WorkoutVisuals({ workout }: { workout: Detail }) {
   const { language, t } = useLanguage();
   const [cursorTime, setCursorTime] = useState<number | null>(null);
+  const zones = useMemo(() => zoneLimits(workout.metrics.hrZones), [workout.metrics.hrZones]);
   const chartUrl = `/api/workouts/${encodeURIComponent(workout.id)}/chart?lang=${language}&embed=1&revision=${workout.analysisVersion}`;
 
   return <>
-    <WorkoutRoute id={workout.id} analysisVersion={workout.analysisVersion} cursorTime={cursorTime} />
+    <WorkoutRoute id={workout.id} analysisVersion={workout.analysisVersion} cursorTime={cursorTime} zones={zones} />
     <section className="panel" aria-labelledby="chart-heading">
       <div className="panel__header"><h2 id="chart-heading"><ChartNoAxesCombined size={21} aria-hidden="true" />{t('Wykresy')}</h2></div>
       {workout.chart ? <ChartFrame title={t('Interaktywne wykresy treningu')} src={chartUrl} onCursor={setCursorTime} /> :

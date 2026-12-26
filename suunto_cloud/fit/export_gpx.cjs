@@ -48,10 +48,13 @@ function trackSegments(data) {
   let current = [];
   let resumeIndex = 0;
   let skipped = 0;
+  let heart = null;
   for (const record of records) {
     const lat = record.position_lat;
     const lon = record.position_long;
     const time = timestamp(record.timestamp);
+    // Heart rate and position can come in separate records, so a point takes the last reading up to 10 s old.
+    if (Number.isFinite(record.heart_rate) && Number.isFinite(time)) heart = { rate: record.heart_rate, time };
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180 || !Number.isFinite(time)) {
       skipped++;
       continue;
@@ -66,7 +69,7 @@ function trackSegments(data) {
       current = [];
     }
     const altitude = Number.isFinite(record.enhanced_altitude) ? record.enhanced_altitude : record.altitude;
-    current.push({ lat, lon, time, altitude });
+    current.push({ lat, lon, time, altitude, heartRate: heart && time - heart.time <= 10_000 ? heart.rate : null });
   }
   if (current.length) segments.push(current);
   return { segments, skipped, recordCount: records.length };

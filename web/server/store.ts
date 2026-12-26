@@ -60,14 +60,20 @@ export interface WorkoutRow {
 // Suunto keeps these estimates in the workout record, not in the FIT, so stored workouts need no new analysis.
 function watchEstimates(cloudJson: string | null): Fields {
   const cloud = cloudJson ? JSON.parse(cloudJson) as { extensions?: Fields[] } : null;
-  const summary = cloud?.extensions?.find((extension) => extension.type === 'SummaryExtension');
-  return summary ? {
-    enduranceEndPercent: summary.finalEndurance,
-    enduranceLowestPercent: summary.minimumEndurance,
-    enduranceDistanceM: summary.curEnduranceDistance,
-    thresholdHr: summary.lacticThHr,
-    pte: summary.pte,
-  } : {};
+  const extension = (type: string) => cloud?.extensions?.find((extension) => extension.type === type);
+  const summary = extension('SummaryExtension');
+  const zones = (extension('IntensityExtension')?.zones as { heartRate?: Record<string, { lowerLimit?: unknown }> } | null)?.heartRate;
+  return {
+    ...(summary && {
+      enduranceEndPercent: summary.finalEndurance,
+      enduranceLowestPercent: summary.minimumEndurance,
+      enduranceDistanceM: summary.curEnduranceDistance,
+      thresholdHr: summary.lacticThHr,
+      pte: summary.pte,
+    }),
+    // Where the user's Suunto heart-rate zones 2 to 5 start; the route is colored by them.
+    ...(zones && { hrZones: ['zone2', 'zone3', 'zone4', 'zone5'].map((zone) => zones[zone]?.lowerLimit) }),
+  };
 }
 
 export function workoutSummary(row: WorkoutRow) {

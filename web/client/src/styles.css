@@ -87,6 +87,15 @@ a { color: inherit; }
 .route-legend { list-style: none; padding: 0; margin: 12px 0 0; }
 .route-legend li { display: flex; align-items: center; gap: 8px; }
 .route-legend svg { width: 18px; height: 18px; }
+/* Heart-rate zones on the route, in the colors of the threshold gauge: gray, blue, green, orange, red. */
+/* A stretch without a reading is dotted, so it is not read as the red top zone. */
+.route-zone-0 { --zone: var(--muted); stroke-dasharray: 1 8; }
+.route-zone-1 { --zone: light-dark(#6f6a6d, #7d777a); }
+.route-zone-2 { --zone: light-dark(#24679c, #3f86c2); }
+.route-zone-3 { --zone: light-dark(#2f8a50, #3f9c68); }
+.route-zone-4 { --zone: light-dark(#c76a0a, #cf7a22); }
+.route-zone-5 { --zone: light-dark(#c31633, #d93a45); }
+:is(.workout-route, .route-map) [class*="route-zone-"] { stroke: var(--zone); }
 p, h1, h2, dl, dd { margin: 0; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 h1:focus { outline: none; }

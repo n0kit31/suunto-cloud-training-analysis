@@ -88,7 +88,9 @@ async function verifyTrainingContext(store, directory) {
     recoveryTime: index === 0 ? 144_000 : index === 1 ? 108_000 : null,
     privateField: 'SYNTHETIC_PRIVATE_CLOUD_VALUE',
     extensions: index === 0 ? [{ type: 'SummaryExtension', finalEndurance: 40, minimumEndurance: 30,
-      curEnduranceDistance: 20_000, lacticThHr: 160, pte: 3.4 }] : [],
+      curEnduranceDistance: 20_000, lacticThHr: 160, pte: 3.4 }, { type: 'IntensityExtension', zones: { heartRate: {
+        zone1: { lowerLimit: 0 }, zone2: { lowerLimit: 128 }, zone3: { lowerLimit: 146 }, zone4: { lowerLimit: 155 },
+        zone5: { lowerLimit: 166 } } } }] : [],
   }));
 
   const watermark = store.setting('syncWatermark', 0);
@@ -125,6 +127,7 @@ async function verifyTrainingContext(store, directory) {
   const { metrics } = store.detail(id);
   assert.deepEqual([metrics.enduranceEndPercent, metrics.enduranceLowestPercent, metrics.enduranceDistanceM, metrics.thresholdHr, metrics.pte],
     [40, 30, 20_000, 160, 3.4]);
+  assert.deepEqual(metrics.hrZones, [128, 146, 155, 166]);
   assert.equal(typeof metrics.ascentM, 'number');
   assert.equal(store.detail(workoutIds.get(1)).metrics.thresholdHr, undefined);
   store.setInterpretationAvailable('openai', true);

@@ -3,12 +3,13 @@ import { LoaderCircle, Route } from 'lucide-react';
 import { useResource } from './api';
 import { useLanguage } from './i18n';
 import { routeMarkerShapes } from './route-markers';
+import { zoneRuns } from './route-position';
 
-type Point = [number, number];
+type Point = [x: number, y: number, heartRate?: number | null];
 const WorkoutRouteMap = lazy(() => import('./WorkoutRouteMap'));
 
-export function WorkoutRoute({ id, analysisVersion, cursorTime }: {
-  id: string; analysisVersion: number; cursorTime: number | null;
+export function WorkoutRoute({ id, analysisVersion, cursorTime, zones }: {
+  id: string; analysisVersion: number; cursorTime: number | null; zones: number[] | null;
 }) {
   const { t } = useLanguage();
   const [retry, setRetry] = useState(0);
@@ -17,6 +18,7 @@ export function WorkoutRoute({ id, analysisVersion, cursorTime }: {
   const segments = route.data?.segments;
   const start = segments?.[0]?.[0];
   const finish = segments?.at(-1)?.at(-1);
+  const colored = zones && segments?.some((line) => line.some((point) => typeof point[2] === 'number')) ? zones : null;
 
   return <section className="panel" aria-labelledby="route-heading">
     <div className="panel__header">
@@ -31,10 +33,11 @@ export function WorkoutRoute({ id, analysisVersion, cursorTime }: {
       </> : segments && start && finish ? <>
         <p className="route-map-note muted">{t('Mapa pobiera kafelki oglądanego obszaru z OpenStreetMap.')}</p>
         <Suspense fallback={<p className="muted" role="status">{t('Wczytywanie mapy…')}</p>}>
-          <WorkoutRouteMap key={url} url={url + '&view=map'} cursorTime={cursorTime}>
+          <WorkoutRouteMap key={url} url={url + '&view=map'} cursorTime={cursorTime} zones={colored}>
             <svg className="workout-route" viewBox="0 0 800 360" role="img" aria-label={t('Ślad GPS z oznaczonym startem i metą')}>
-              {segments.map((line, index) => <polyline key={index} points={line.map((point) => point.join(',')).join(' ')}
-                vectorEffect="non-scaling-stroke" />)}
+              {segments.flatMap((line) => zoneRuns(line, colored, (point) => point[2])).map(({ zone, points }, index) =>
+                <polyline key={index} className={colored ? `route-zone-${zone + 1}` : undefined} vectorEffect="non-scaling-stroke"
+                  points={points.map(([x, y]) => `${x},${y}`).join(' ')} />)}
               <g className="route-start" transform={`translate(${start[0] - 12} ${start[1] - 24})`}>
                 <circle className="route-marker-bg" cx="12" cy="12" r="11" />
                 <path className="route-marker-glyph" d={routeMarkerShapes.start} />

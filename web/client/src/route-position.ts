@@ -1,4 +1,24 @@
-export type TimedPoint = [latitude: number, longitude: number, activeTime: number | null];
+export type TimedPoint = [latitude: number, longitude: number, activeTime: number | null, heartRate?: number | null];
+
+// The starts of heart-rate zones 2 to 5, when the workout has all four in rising order.
+export function zoneLimits(value: unknown): number[] | null {
+  return Array.isArray(value) && value.length === 4 &&
+    value.every((limit, index) => Number.isFinite(limit) && limit > (index ? value[index - 1] : 0)) ? value : null;
+}
+
+// Cuts a line into stretches within one heart-rate zone (0 to 4, or -1 without a reading).
+// Neighbors share a point, so the trace stays whole.
+export function zoneRuns<P>(line: P[], limits: number[] | null, heartRate: (point: P) => unknown) {
+  const runs: { zone: number; points: P[] }[] = [];
+  for (let index = 1; index < line.length; index++) {
+    const rate = heartRate(line[index]);
+    const zone = limits && typeof rate === 'number' ? limits.filter((limit) => rate >= limit).length : -1;
+    const last = runs.at(-1);
+    if (last?.zone === zone) last.points.push(line[index]);
+    else runs.push({ zone, points: [line[index - 1], line[index]] });
+  }
+  return runs;
+}
 export type RoutePosition = [latitude: number, longitude: number];
 type Sample = [seconds: number, latitude: number, longitude: number, segment: number];
 

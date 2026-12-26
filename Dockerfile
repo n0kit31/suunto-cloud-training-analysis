@@ -79,6 +79,7 @@ FROM runtime AS test
 COPY tests ./tests
 COPY web/server ./web/server
 COPY web/shared ./web/shared
+COPY web/client/src/route-position.ts ./web/client/src/route-position.ts
 COPY scripts/update-test-badge.mjs ./scripts/update-test-badge.mjs
 COPY docs/badges/tests.svg ./docs/badges/tests.svg
 RUN --network=none node scripts/update-test-badge.mjs --check

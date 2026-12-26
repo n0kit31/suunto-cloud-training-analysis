@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { circleMarker, control, divIcon, map, marker, polyline, tileLayer } from 'leaflet';
+import { circleMarker, control, divIcon, latLngBounds, map, marker, polyline, tileLayer } from 'leaflet';
 import type { CircleMarker, LatLngTuple, Map } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { useResource } from './api';
 import { useLanguage } from './i18n';
 import { routeMarkerShapes } from './route-markers';
-import { routePosition, routeSamples } from './route-position';
+import { routePosition, routeSamples, zoneRuns } from './route-position';
 import type { TimedPoint } from './route-position';
 
 function routeMarker(point: LatLngTuple, kind: keyof typeof routeMarkerShapes, label: string) {
@@ -22,8 +22,8 @@ function routeMarker(point: LatLngTuple, kind: keyof typeof routeMarkerShapes, l
   }).bindTooltip(label, { direction: isStart ? 'top' : 'bottom', offset: [0, isStart ? -22 : 22] });
 }
 
-export default function WorkoutRouteMap({ url, children, cursorTime }: {
-  url: string; children: ReactNode; cursorTime: number | null;
+export default function WorkoutRouteMap({ url, children, cursorTime, zones }: {
+  url: string; children: ReactNode; cursorTime: number | null; zones: number[] | null;
 }) {
   const { t } = useLanguage();
   const container = useRef<HTMLDivElement>(null);
@@ -56,10 +56,17 @@ export default function WorkoutRouteMap({ url, children, cursorTime }: {
     tiles.on('tileerror', () => setTileError(true));
     instance.attributionControl.setPrefix(false);
 
-    const route = polyline(lines, { className: 'route-line', color: '#c31633', weight: 4, interactive: false }).addTo(instance);
+    // A long workout changes zone hundreds of times, so each zone is one layer with all its stretches.
+    const stretches: LatLngTuple[][][] = [];
+    for (const { zone, points } of segments!.flatMap((line) => zoneRuns(line, zones, (point) => point[3]))) {
+      (stretches[zone + 1] ??= []).push(points.map(([lat, lon]): LatLngTuple => [lat, lon]));
+    }
+    // The stylesheet colors a zone in both themes; the red is for a trace without zones.
+    stretches.forEach((lines, zone) => polyline(lines,
+      { className: zones ? `route-zone-${zone}` : 'route-line', color: '#c31633', weight: 4, interactive: false }).addTo(instance));
     routeMarker(start, 'start', startLabel).addTo(instance);
     routeMarker(finish, 'finish', finishLabel).addTo(instance);
-    instance.fitBounds(route.getBounds(), { padding: [26, 26], maxZoom: 17 });
+    instance.fitBounds(latLngBounds(lines.flat()), { padding: [26, 26], maxZoom: 17 });
     tiles.addTo(instance);
     const dot = circleMarker(start, {
       radius: 7, color: '#fff', weight: 3, fillColor: '#24679c', fillOpacity: 1, interactive: false,
@@ -72,7 +79,7 @@ export default function WorkoutRouteMap({ url, children, cursorTime }: {
       instance.remove();
       cursor.current = null;
     };
-  }, [segments, startLabel, finishLabel, zoomIn, zoomOut]);
+  }, [segments, zones, startLabel, finishLabel, zoomIn, zoomOut]);
 
   useEffect(() => {
     const layer = cursor.current;

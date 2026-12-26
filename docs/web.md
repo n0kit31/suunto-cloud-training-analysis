@@ -32,6 +32,12 @@ from the retained FIT, including for older workouts. The OpenStreetMap
 basemap loads automatically and its tile requests reveal the area shown.
 The route is still visible when the basemap tiles are unavailable.
 
+The route is colored by the heart-rate zone of each stretch, from gray for zone 1
+through blue, green and orange to red for zone 5. The zone limits are the ones
+Suunto stored for that workout. A stretch without a heart-rate reading is dotted.
+A workout without Suunto zones, such as an imported FIT file, keeps the
+single-color route.
+
 Workouts recorded with watch software 2.59 or later can show two tiles with watch estimates.
 **EnergySense** (a Suunto beta, on some runs only) is a battery with the energy left
 at the end. **Lactate threshold** places the maximum heart rate on a color gauge
@@ -43,9 +49,9 @@ kind of gauge, from 0 to 5: each whole number starts the next level, from a mino
 effect at 1 to over-reaching at 5.0.
 
 On screens up to 900 px wide the charts are laid out for the screen width,
-and the lap table shows units in its header. Tap a chart or use the time
-slider to read all panels; choose a lap to zoom. The SVG download always
-keeps the full-size chart.
+and the lap table shows units in its header. Tap a chart, drag a finger
+sideways over it or use the time slider to read all panels; choose a lap to
+zoom. The SVG download always keeps the full-size chart.
 
 ## Connect Suunto
 

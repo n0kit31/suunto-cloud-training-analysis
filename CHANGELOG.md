@@ -4,6 +4,18 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+### Added
+
+- Color the route on the map by heart-rate zone, from gray for zone 1 to red for
+  zone 5, with the zone limits Suunto stored for the workout. Stored workouts
+  need no new analysis. A workout without Suunto zones keeps the single-color
+  route.
+
+### Fixed
+
+- Dragging a finger sideways over a workout chart now moves the cursor with it,
+  also in stored charts. Dragging up or down still scrolls the page.
+
 ## [1.13.0] - 2026-12-26
 
 ### Added
