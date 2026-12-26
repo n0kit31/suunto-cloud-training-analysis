@@ -4,6 +4,8 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-26
+
 ### Added
 
 - Color the route on the map by heart-rate zone, from gray for zone 1 to red for
@@ -311,7 +313,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.13.0...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.14.0...develop
+[1.14.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.11.1...v1.12.0
 [1.11.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.11.0...v1.11.1
