@@ -133,6 +133,9 @@ export function prepareChart(data, analysis, cloud, hrRange = null, interactive 
     '#24679c', 'km/h', 1, { smooth: movingMedian, digits: 1 });
   addMetric('grade', 'Estimated terrain grade (%) · 50 m window + 15 s mean', gradeSamples(rows, intervals),
     '#27704d', '%', 1, { style: 'diverging', digits: 1, nonnegative: false });
+  // The watch reads whole degrees on the wrist, so body heat keeps it above the air temperature.
+  addMetric('temperature', 'Temperature (°C) · watch sensor · 15 s moving average', samples(row => row.temperature),
+    '#c0561d', '°C', 2, { digits: 1, nonnegative: false });
   if (!panels.length) return null;
 
   const title = ['Workout overview', activityLabel(cloud, data), workoutTimeLabel(cloud)].filter(Boolean).join(' · ');

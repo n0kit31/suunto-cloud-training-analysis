@@ -95,6 +95,7 @@ Only metrics with available samples are included:
 | Ground contact | Observed dots with a 15 s median trend, ms |
 | Estimated single step length | Dots with a 15 s median trend; `30 * speed_mps / cadence_cycles_per_min`, using simultaneous positive samples |
 | Estimated terrain grade | Signed area around zero: green uphill, blue downhill; local rise/run over up to 50 m, then 15 s mean |
+| Temperature | Filled line, 15 s moving mean, °C; the watch sensor reads on the wrist, above the air temperature |
 
 Dot plots preserve observed variation without filling the area under it.
 Their axis ranges include the raw dots, and sample reduction preserves extrema.

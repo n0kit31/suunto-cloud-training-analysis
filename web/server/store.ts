@@ -66,6 +66,7 @@ function watchEstimates(cloudJson: string | null): Fields {
     enduranceLowestPercent: summary.minimumEndurance,
     enduranceDistanceM: summary.curEnduranceDistance,
     thresholdHr: summary.lacticThHr,
+    pte: summary.pte,
   } : {};
 }
 

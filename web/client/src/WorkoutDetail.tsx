@@ -29,6 +29,9 @@ const detailMetrics = [
   { key: 'recoverySeconds', label: 'Czas regeneracji', format: duration },
 ];
 
+// A lap with no recorded climb reads 0 m, as long as the workout has elevation data at all.
+const climb = (sign: string, value: unknown, language: Language) => (value ? sign : '') + numeric(value ?? 0, 'm', true, language);
+
 const lapColumns = [
   { label: 'Dystans', value: (lap: Lap, language: Language) => distance(lap.distanceM, language) },
   { label: 'Czas aktywny', value: (lap: Lap) => duration(lap.activeSeconds) },
@@ -36,7 +39,8 @@ const lapColumns = [
   { label: 'Śr. tętno', value: (lap: Lap, language: Language) => numeric(lap.avgHr, language === 'pl' ? 'ud./min' : 'bpm', true, language) },
   { label: 'Maks. tętno', value: (lap: Lap, language: Language) => numeric(lap.maxHr, language === 'pl' ? 'ud./min' : 'bpm', true, language) },
   { label: 'Śr. moc', value: (lap: Lap, language: Language) => numeric(lap.avgPowerW, 'W', true, language) },
-  { label: 'Podejścia', value: (lap: Lap, language: Language) => numeric(lap.ascentM, 'm', true, language) },
+  { label: 'Podejścia', value: (lap: Lap, language: Language) => climb('+', lap.ascentM, language), climb: true },
+  { label: 'Zejścia', value: (lap: Lap, language: Language) => climb('\u2212', lap.descentM, language), climb: true },
 ];
 
 // Phones and tablets show the unit once in the column header instead of in every cell.
@@ -48,7 +52,8 @@ function splitUnit(text: string) {
 function Laps({ laps }: { laps: Lap[] }) {
   const { language, t } = useLanguage();
   if (!laps.length) return null;
-  const columns = lapColumns.filter((column) => laps.some((lap) => column.value(lap, language) !== missing));
+  const climbs = laps.some((lap) => lap.ascentM != null || lap.descentM != null);
+  const columns = lapColumns.filter((column) => column.climb ? climbs : laps.some((lap) => column.value(lap, language) !== missing));
 
   return (
     <section className="panel" aria-labelledby="lap-heading">

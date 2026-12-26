@@ -95,6 +95,24 @@ test('elevation fills the panel with 10% to spare, also in charts stored with th
   assert.notEqual(oldPlot, plot);
 });
 
+test('recorded temperature gets its own panel, also below zero', () => {
+  const at = seconds => new Date(Date.parse('2021-09-08T01:46:40Z') + seconds * 1000).toISOString();
+  const decoded = {
+    sessions: [{ sport: 'running' }],
+    events: [{ event: 'timer', event_type: 'start', timestamp: at(0) }, { event: 'timer', event_type: 'stop', timestamp: at(60) }],
+    records: Array.from({ length: 61 }, (_, second) => ({
+      timestamp: at(second), heart_rate: 130, temperature: second < 30 ? -3 : -1,
+    })),
+  };
+  const cloud = { activity_name: 'Running', start_local: '2021-09-08T03:46:40+02:00', stop_local: '2021-09-08T03:47:40+02:00' };
+  const chart = prepareChart(decoded, summarizeFit(decoded), cloud, null, true);
+  const panel = chart.panels.find(({ key }) => key === 'temperature');
+  assert.equal(panel.unit, '°C');
+  assert(panel.lo < -3 && panel.hi > -1);
+  decoded.records.forEach(record => delete record.temperature);
+  assert.equal(prepareChart(decoded, summarizeFit(decoded), cloud, null, true).panels.some(({ key }) => key === 'temperature'), false);
+});
+
 test('chart HTML prevents data from closing a script element', () => {
   const name = 'Run </script><script>alert(1)</script>';
   const html = chartHtml('<svg/>', { title: name, total_seconds: 60, laps: [] }, 'test.svg');

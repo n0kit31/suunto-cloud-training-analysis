@@ -4,6 +4,30 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+### Added
+
+- Show the peak training effect (PTE) from Suunto in workout details: a tile with
+  the value, its level and a color gauge from 0 to 5. Stored workouts need no new
+  analysis.
+- Add a temperature panel to the workout charts, from the watch sensor in the FIT
+  records. The sensor sits on the wrist, so it reads above the air temperature.
+  The panel appears in workouts analyzed from this version on; stored charts stay
+  as they are.
+- Show descents next to ascents in the laps table, as `+11 m` and `−3 m`. A lap
+  without a recorded value shows `0 m`.
+
+### Changed
+
+- On phones, the activity list shows the status beside the activity name instead
+  of on a row of its own.
+- Workout details no longer show the two method notes under the charts. The CLI
+  reports keep them.
+
+### Fixed
+
+- Keep the date filters of the activity list inside their panel on iPhones.
+- The laps table no longer scrolls sideways in a narrow desktop window.
+
 ## [1.12.0] - 2026-12-24
 
 ### Added

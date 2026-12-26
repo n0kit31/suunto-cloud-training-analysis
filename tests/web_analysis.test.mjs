@@ -30,6 +30,13 @@ test('web workout chart shows pre-workout sleep and HRV from the private sleep s
   assert.match(chart, /data-section="sleep-history"/);
   assert.equal(presentChart(chart, 'Running', 'en', null), chart);
   const polish = presentChart(chart, 'Running', 'pl', null);
+  const footnote = /gaps connected only on chart|Missing metrics omitted\.<|Punkty: zarejestrowane/;
+  const sheetHeight = html => Number(html.match(/ height="(\d+)" viewBox="0 0 1200 \1"/)[1]);
+  assert.match(chart, footnote);
+  assert.match(polish, footnote);
+  assert.doesNotMatch(embedChart(chart), footnote);
+  assert.doesNotMatch(embedChart(polish, { compact: true }), footnote);
+  assert.equal(sheetHeight(embedChart(chart)), sheetHeight(chart) - 50);
   assert.match(polish, />Nocne HRV · ostatnie 7 nocy</);
   assert.match(polish, />Fazy snu · te same noce</);
   assert.match(polish, />Sen przed treningiem</);
