@@ -229,7 +229,10 @@ async function verifyFitImport(bytes) {
   assert.match(route.headers.get('cache-control'), /no-store/);
   assert.deepEqual(route.data.segments[0].map(point => point[2]), Array.from({ length: 61 }, (_, second) => second));
   assert.equal(preview.segments[0].length, route.data.segments[0].length);
-  assert(preview.segments[0].every(point => point.length === 2));
+  // Both views carry the heart rate of a point, or null without a reading.
+  for (const [points, at] of [[route.data.segments[0], 3], [preview.segments[0], 2]]) {
+    assert.ok(points.every(point => point.length === at + 1 && (point[at] === null || Number.isFinite(point[at]))));
+  }
   assert.match(await data('/workouts/' + workout.id), /<html lang="en"/);
   await request(path + '/source.fit', { expected: 404 });
   assert.equal((await upload(bytes)).status, 'duplicate');

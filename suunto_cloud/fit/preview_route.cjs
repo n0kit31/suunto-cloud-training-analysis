@@ -49,7 +49,7 @@ function previewRoute(decoded, geographic = false) {
   const projected = [];
   for (const segment of segments) {
     const line = [];
-    for (const { lat, lon, time } of segment) {
+    for (const { lat, lon, time, heartRate } of segment) {
       longitude += ((lon - previousLongitude + 540) % 360) - 180;
       previousLongitude = lon;
       const x = longitude * longitudeScale;
@@ -59,7 +59,7 @@ function previewRoute(decoded, geographic = false) {
       maxX = Math.max(maxX, x);
       maxY = Math.max(maxY, y);
       if (index % stride === 0 || index === count - 1) {
-        line.push(activeTime ? [lat, Number((origin.lon + longitude).toFixed(7)), activeTime(time)] : [x, y]);
+        line.push(activeTime ? [lat, Number((origin.lon + longitude).toFixed(7)), activeTime(time), heartRate] : [x, y, heartRate]);
       }
       index++;
     }
@@ -71,9 +71,10 @@ function previewRoute(decoded, geographic = false) {
   const scale = Math.min(744 / (maxX - minX), 304 / (maxY - minY));
   const centerX = (minX + maxX) / 2;
   const centerY = (minY + maxY) / 2;
-  return projected.map((line) => line.map(([x, y]) => [
+  return projected.map((line) => line.map(([x, y, heartRate]) => [
     Math.round(400 + (x - centerX) * scale),
     Math.round(180 + (y - centerY) * scale),
+    heartRate,
   ]));
 }
 

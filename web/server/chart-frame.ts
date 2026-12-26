@@ -4,7 +4,7 @@ const compactStyle = readFileSync(new URL('./chart-compact.css', import.meta.url
 const compactScript = readFileSync(new URL('./chart-compact.js', import.meta.url), 'utf8');
 const darkStyle = readFileSync(new URL('./chart-dark.css', import.meta.url), 'utf8');
 const head = '<head>';
-const embedAssets = `<style>main > .help { display: none; }</style><script>
+const embedAssets = `<style>main > .help { display: none; } .chart-sheet > svg { touch-action: pan-y; -webkit-touch-callout: none; }</style><script>
 (() => {
   if (window.parent === window) return;
   document.documentElement.style.overflowY = 'hidden';
@@ -45,6 +45,28 @@ const embedAssets = `<style>main > .help { display: none; }</style><script>
     cursor.observe(slider, { attributes: true, attributeFilter: ['aria-valuetext'] });
     cursor.observe(overlay, { attributes: true, attributeFilter: ['visibility'] });
     sendCursor();
+
+    // The inspector follows a mouse only. A finger dragged sideways moves the cursor through the slider,
+    // which also works in stored charts; up and down still scrolls the page.
+    const svg = document.querySelector('.chart-sheet > svg');
+    let finger = null;
+    svg.addEventListener('pointerdown', event => {
+      if (event.pointerType !== 'touch') return;
+      const { left, plot_width: width } = JSON.parse(document.getElementById('chart-data').textContent);
+      finger = { id: event.pointerId, x: event.clientX, left, width, dragging: false };
+    });
+    svg.addEventListener('pointermove', event => {
+      if (finger?.id !== event.pointerId) return;
+      if (!finger.dragging && Math.abs(event.clientX - finger.x) < 8) return;
+      finger.dragging = true;
+      const x = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse()).x;
+      const from = Number(slider.min), to = Number(slider.max);
+      slider.value = from + Math.min(1, Math.max(0, (x - finger.left) / finger.width)) * (to - from);
+      slider.dispatchEvent(new Event('input'));
+    });
+    for (const end of ['pointerup', 'pointercancel']) {
+      svg.addEventListener(end, event => { if (finger?.id === event.pointerId) finger = null; });
+    }
   });
 })();
 </script>`;

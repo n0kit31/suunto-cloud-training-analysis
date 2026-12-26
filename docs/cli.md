@@ -381,12 +381,12 @@ personal reports out of commits and issue attachments.
 
 ## Releases
 
-[**1.13.0**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.13.0)
-adds a peak training effect tile, a temperature chart and lap descents to workout
-details and tidies the activity list on phones.
+[**1.14.0**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.14.0)
+colors the route on the map by heart-rate zone and lets a finger dragged over a
+workout chart move the cursor.
 See [CHANGELOG.md](../CHANGELOG.md) for release notes and run
 `docker compose run --rm suunto --version` to check the installed version.
 
 Stable releases are maintained on `main` and identified by version tags such
-as `v1.13.0`. Release changes are committed on `develop`, merged into `main`,
+as `v1.14.0`. Release changes are committed on `develop`, merged into `main`,
 and tagged from `main`. Development of subsequent iterations continues on `develop`.
