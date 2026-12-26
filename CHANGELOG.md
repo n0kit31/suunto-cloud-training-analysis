@@ -4,6 +4,32 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-26
+
+### Added
+
+- Show the peak training effect (PTE) from Suunto in workout details: a tile with
+  the value, its level and a color gauge from 0 to 5. Stored workouts need no new
+  analysis.
+- Add a temperature panel to the workout charts, from the watch sensor in the FIT
+  records. The sensor sits on the wrist, so it reads above the air temperature.
+  The panel appears in workouts analyzed from this version on; stored charts stay
+  as they are.
+- Show descents next to ascents in the laps table, as `+11 m` and `−3 m`. A lap
+  without a recorded value shows `0 m`.
+
+### Changed
+
+- On phones, the activity list shows the status beside the activity name instead
+  of on a row of its own.
+- Workout details no longer show the two method notes under the charts. The CLI
+  reports keep them.
+
+### Fixed
+
+- Keep the date filters of the activity list inside their panel on iPhones.
+- The laps table no longer scrolls sideways in a narrow desktop window.
+
 ## [1.12.0] - 2026-12-24
 
 ### Added
@@ -273,7 +299,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.12.0...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.13.0...develop
+[1.13.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.11.1...v1.12.0
 [1.11.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.11.0...v1.11.1
 [1.11.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.10.0...v1.11.0

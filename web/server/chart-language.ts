@@ -42,6 +42,8 @@ const chartLabels: Record<string, string> = {
   'Estimated step length': 'Szacowana długość kroku',
   'Speed': 'Prędkość',
   'Estimated terrain grade': 'Szacowane nachylenie terenu',
+  'Temperature': 'Temperatura',
+  'watch sensor': 'czujnik zegarka',
   '15 s moving average': 'średnia krocząca z 15 s',
   '15 s moving median': 'mediana krocząca z 15 s',
   'dots + 15 s median trend': 'punkty i mediana krocząca z 15 s',

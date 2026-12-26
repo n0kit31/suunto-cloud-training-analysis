@@ -95,6 +95,7 @@ Only metrics with available samples are included:
 | Ground contact | Observed dots with a 15 s median trend, ms |
 | Estimated single step length | Dots with a 15 s median trend; `30 * speed_mps / cadence_cycles_per_min`, using simultaneous positive samples |
 | Estimated terrain grade | Signed area around zero: green uphill, blue downhill; local rise/run over up to 50 m, then 15 s mean |
+| Temperature | Filled line, 15 s moving mean, °C; the watch sensor reads on the wrist, above the air temperature |
 
 Dot plots preserve observed variation without filling the area under it.
 Their axis ranges include the raw dots, and sample reduction preserves extrema.
@@ -380,12 +381,12 @@ personal reports out of commits and issue attachments.
 
 ## Releases
 
-[**1.12.0**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.12.0)
-adds EnergySense and lactate threshold tiles to workout details and fits the
-elevation chart to the route.
+[**1.13.0**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.13.0)
+adds a peak training effect tile, a temperature chart and lap descents to workout
+details and tidies the activity list on phones.
 See [CHANGELOG.md](../CHANGELOG.md) for release notes and run
 `docker compose run --rm suunto --version` to check the installed version.
 
 Stable releases are maintained on `main` and identified by version tags such
-as `v1.12.0`. Release changes are committed on `develop`, merged into `main`,
+as `v1.13.0`. Release changes are committed on `develop`, merged into `main`,
 and tagged from `main`. Development of subsequent iterations continues on `develop`.

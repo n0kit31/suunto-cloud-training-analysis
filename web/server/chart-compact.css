@@ -21,6 +21,7 @@ main { padding: 8px 8px 12px; }
 [data-cursor-panel] > rect { display: none; }
 .chart-sheet svg [data-cursor-panel] > text { font-size: 15px; font-weight: 700; transform: translate(18px, -54px); }
 .chart-intro, .chart-notes { padding: 12px; }
+.chart-notes:empty { display: none; }
 .chart-intro > svg { width: calc(100% + 24px); margin-inline: -12px; }
 .chart-intro h2, .chart-intro h3 { margin: 18px 0 6px; font-size: 16px; line-height: 1.35; }
 .chart-intro h2:first-child { margin-top: 0; }

@@ -56,8 +56,19 @@ function addCompactScript(html: string) {
   return `${html.slice(0, dataEnd)}\n<script>${compactScript}</script>${html.slice(dataEnd)}`;
 }
 
+// The workout page leaves out the two method notes under the last panel and the room they took.
+const footnotes = /(?:<text x="85" y="\d+" font-size="14">[^<]*<\/text>\s*){2}(?=<\/g>\s*<\/svg>)/;
+const footnoteRoom = 50;
+
+function dropFootnotes(html: string) {
+  if (!footnotes.test(html)) return html;
+  return html.replace(footnotes, '').replace(/( height=")(\d+)(" viewBox="0 0 \d+ )\2"/,
+    (_original, start, height, box) => `${start}${Number(height) - footnoteRoom}${box}${Number(height) - footnoteRoom}"`);
+}
+
 export function embedChart(html: string, { compact = false, dark = false } = {}) {
   const styles = (compact ? compactStyle : '') + (dark ? darkStyle : '');
+  html = dropFootnotes(html);
   return (compact ? addCompactScript(html) : html)
     .replace(head, () => head + embedAssets)
     .replace('</head>', (end) => styles ? `<style>${styles}</style>${end}` : end);
