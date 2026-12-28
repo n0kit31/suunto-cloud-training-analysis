@@ -186,6 +186,8 @@ const english: Record<string, string> = {
   'Mapa pobiera kafelki oglądanego obszaru z OpenStreetMap.': 'The map loads tiles for the area shown from OpenStreetMap.',
   'Wczytywanie mapy…': 'Loading map…',
   'Mapa trasy GPS': 'GPS route map',
+  'Odtwórz trasę': 'Play route',
+  'Zatrzymaj': 'Stop',
   'Nie udało się wczytać mapy.': 'Could not load the map.',
   'Część podkładu mapy jest niedostępna.': 'Some map tiles are unavailable.',
   'Powiększ': 'Zoom in',

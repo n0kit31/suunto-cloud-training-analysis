@@ -32,6 +32,10 @@ from the retained FIT, including for older workouts. The OpenStreetMap
 basemap loads automatically and its tile requests reveal the area shown.
 The route is still visible when the basemap tiles are unavailable.
 
+**Play route** under the map moves the marker along the whole route in 20 seconds.
+It follows active time, so the marker slows down and speeds up as you did, and
+skips pauses. Moving the chart cursor stops the playback.
+
 The route is colored by the heart-rate zone of each stretch, from gray for zone 1
 through blue, green and orange to red for zone 5. The zone limits are the ones
 Suunto stored for that workout. A stretch without a heart-rate reading is dotted.
