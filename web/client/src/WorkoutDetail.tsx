@@ -131,7 +131,9 @@ function ProviderInterpretation({ provider, workout, dates, interpretationAvaila
 function WorkoutVisuals({ workout }: { workout: Detail }) {
   const { language, t } = useLanguage();
   const [cursorTime, setCursorTime] = useState<number | null>(null);
-  const zones = useMemo(() => zoneLimits(workout.metrics.hrZones), [workout.metrics.hrZones]);
+  // Each refresh brings a new array. Compare its content, or the map is drawn again and loses its zoom.
+  const hrZones = JSON.stringify(workout.metrics.hrZones);
+  const zones = useMemo(() => zoneLimits(hrZones && JSON.parse(hrZones)), [hrZones]);
   const chartUrl = `/api/workouts/${encodeURIComponent(workout.id)}/chart?lang=${language}&embed=1&revision=${workout.analysisVersion}`;
 
   return <>

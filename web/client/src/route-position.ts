@@ -28,7 +28,7 @@ export function routeSamples(segments: TimedPoint[][]): Sample[] {
   )).sort(([a], [b]) => a - b);
 }
 
-export function routePosition(samples: Sample[], time: number | null): RoutePosition | null {
+export function routePosition(samples: Sample[], time: number | null, maxGap = 10): RoutePosition | null {
   if (time === null) return null;
   let lo = 0, hi = samples.length;
   while (lo < hi) {
@@ -38,7 +38,7 @@ export function routePosition(samples: Sample[], time: number | null): RoutePosi
   }
   const before = samples[lo - 1];
   const after = samples[lo];
-  if (before && after && before[3] === after[3] && after[0] - before[0] <= 10) {
+  if (before && after && before[3] === after[3] && after[0] - before[0] <= maxGap) {
     const fraction = (time - before[0]) / (after[0] - before[0]);
     return [before[1] + (after[1] - before[1]) * fraction,
       before[2] + (after[2] - before[2]) * fraction];
@@ -46,4 +46,12 @@ export function routePosition(samples: Sample[], time: number | null): RoutePosi
   if (before && time - before[0] <= 1) return [before[1], before[2]];
   if (after && after[0] - time <= 1) return [after[1], after[2]];
   return null;
+}
+
+// The position at a share (0 to 1) of the recorded active time. Null between two segments.
+export function playbackPosition(samples: Sample[], progress: number): RoutePosition | null {
+  const start = samples[0][0];
+  const end = samples[samples.length - 1][0];
+  // A long workout is thinned to samples over 10 s apart, so playback draws a line across any gap in a segment.
+  return routePosition(samples, start + (end - start) * progress, Infinity);
 }

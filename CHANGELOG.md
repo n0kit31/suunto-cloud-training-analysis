@@ -4,6 +4,17 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+### Added
+
+- Play the route from a button under the map: the marker moves smoothly from start
+  to finish in 20 seconds, at a pace that follows the workout. Stored workouts need
+  no new analysis.
+
+### Fixed
+
+- The route map no longer redraws and resets its zoom each time the open workout
+  refreshes.
+
 ## [1.14.0] - 2026-12-26
 
 ### Added

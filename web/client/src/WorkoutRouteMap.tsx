@@ -3,11 +3,14 @@ import type { ReactNode } from 'react';
 import { circleMarker, control, divIcon, latLngBounds, map, marker, polyline, tileLayer } from 'leaflet';
 import type { CircleMarker, LatLngTuple, Map } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { Play, Square } from 'lucide-react';
 import { useResource } from './api';
 import { useLanguage } from './i18n';
 import { routeMarkerShapes } from './route-markers';
-import { routePosition, routeSamples, zoneRuns } from './route-position';
+import { playbackPosition, routePosition, routeSamples, zoneRuns } from './route-position';
 import type { TimedPoint } from './route-position';
+
+const playbackMs = 20_000;
 
 function routeMarker(point: LatLngTuple, kind: keyof typeof routeMarkerShapes, label: string) {
   const isStart = kind === 'start';
@@ -32,6 +35,7 @@ export default function WorkoutRouteMap({ url, children, cursorTime, zones }: {
   const segments = data?.segments;
   const samples = useMemo(() => routeSamples(segments ?? []), [segments]);
   const [tileError, setTileError] = useState(false);
+  const [playing, setPlaying] = useState(false);
   const zoomIn = t('Powiększ');
   const zoomOut = t('Pomniejsz');
   const startLabel = t('Start');
@@ -83,14 +87,31 @@ export default function WorkoutRouteMap({ url, children, cursorTime, zones }: {
 
   useEffect(() => {
     const layer = cursor.current;
-    if (!layer) return;
+    if (!layer || playing) return;
     const point = routePosition(samples, cursorTime);
     if (point) {
       layer.dot.setLatLng(point).addTo(layer.map).bringToFront();
     } else {
       layer.dot.remove();
     }
-  }, [samples, cursorTime, startLabel, finishLabel, zoomIn, zoomOut]);
+  }, [samples, cursorTime, playing, startLabel, finishLabel, zoomIn, zoomOut]);
+
+  // Moving the chart cursor takes the marker over from the playback.
+  useEffect(() => setPlaying(false), [cursorTime]);
+
+  useEffect(() => {
+    if (!playing) return;
+    const start = performance.now();
+    let frame = requestAnimationFrame(function step(now) {
+      const progress = Math.max(0, now - start) / playbackMs;
+      if (progress >= 1) return setPlaying(false);
+      const layer = cursor.current;
+      const point = playbackPosition(samples, progress);
+      if (layer && point) layer.dot.setLatLng(point).addTo(layer.map);
+      frame = requestAnimationFrame(step);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [samples, playing]);
 
   if (loading) return <p className="muted" role="status">{t('Wczytywanie mapy…')}</p>;
   if (error || !segments) return <>
@@ -100,5 +121,9 @@ export default function WorkoutRouteMap({ url, children, cursorTime, zones }: {
   return <>
     <div className="route-map" ref={container} role="region" aria-label={t('Mapa trasy GPS')} />
     {tileError && <p className="muted" role="status">{t('Część podkładu mapy jest niedostępna.')}</p>}
+    {samples.length > 1 && <button type="button" className="button route-play" onClick={() => setPlaying(!playing)}>
+      {playing ? <Square size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
+      {playing ? t('Zatrzymaj') : t('Odtwórz trasę')}
+    </button>}
   </>;
 }

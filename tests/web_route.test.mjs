@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
-import { zoneLimits, zoneRuns } from '../web/client/src/route-position.ts';
+import { playbackPosition, routePosition, routeSamples, zoneLimits, zoneRuns } from '../web/client/src/route-position.ts';
 
 const { previewRoute } = createRequire(import.meta.url)('../suunto_cloud/fit/preview_route.cjs');
 
@@ -27,4 +27,11 @@ test('a route is cut into heart-rate zones that share their end points', () => {
   for (const invalid of [undefined, [128, 146, 155], [128, 120, 155, 166], [128, 146, null, 166], [0, 146, 155, 166]]) {
     assert.equal(zoneLimits(invalid), null);
   }
+});
+
+test('playback follows active time and bridges gaps only within a segment', () => {
+  const samples = routeSamples([[[50, 20, 0], [51, 20, 40]], [[60, 30, 60], [61, 30, 100]]]);
+  assert.deepEqual([0, 0.2, 0.8, 1].map(progress => playbackPosition(samples, progress)), [[50, 20], [50.5, 20], [60.5, 30], [61, 30]]);
+  assert.equal(playbackPosition(samples, 0.5), null);
+  assert.equal(routePosition(samples, 20), null);
 });
