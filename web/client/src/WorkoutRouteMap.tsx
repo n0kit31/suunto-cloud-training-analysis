@@ -3,11 +3,12 @@ import type { ReactNode } from 'react';
 import { circleMarker, control, divIcon, latLngBounds, map, marker, polyline, tileLayer } from 'leaflet';
 import type { CircleMarker, LatLngTuple, Map } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Play, Square } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { useResource } from './api';
+import type { ChartSeek } from './ChartFrame';
 import { useLanguage } from './i18n';
 import { routeMarkerShapes } from './route-markers';
-import { playbackPosition, routePosition, routeSamples, zoneRuns } from './route-position';
+import { playbackPosition, playbackTime, routePosition, routeSamples, zoneRuns } from './route-position';
 import type { TimedPoint } from './route-position';
 
 const playbackMs = 20_000;
@@ -25,12 +26,14 @@ function routeMarker(point: LatLngTuple, kind: keyof typeof routeMarkerShapes, l
   }).bindTooltip(label, { direction: isStart ? 'top' : 'bottom', offset: [0, isStart ? -22 : 22] });
 }
 
-export default function WorkoutRouteMap({ url, children, cursorTime, zones }: {
-  url: string; children: ReactNode; cursorTime: number | null; zones: number[] | null;
+export default function WorkoutRouteMap({ url, children, chartCursor, seekChart, zones }: {
+  url: string; children: ReactNode; chartCursor: { time: number | null }; seekChart: ChartSeek; zones: number[] | null;
 }) {
   const { t } = useLanguage();
   const container = useRef<HTMLDivElement>(null);
   const cursor = useRef<{ map: Map; dot: CircleMarker }>(null);
+  // The active time at the marker. A paused playback resumes from it.
+  const clock = useRef<number | null>(null);
   const { data, error, loading } = useResource<{ segments: TimedPoint[][] | null }>(url, 0, 0);
   const segments = data?.segments;
   const samples = useMemo(() => routeSamples(segments ?? []), [segments]);
@@ -85,33 +88,39 @@ export default function WorkoutRouteMap({ url, children, cursorTime, zones }: {
     };
   }, [segments, zones, startLabel, finishLabel, zoomIn, zoomOut]);
 
+  // A move the reader makes in the chart pauses the playback and takes the marker over.
+  useEffect(() => {
+    setPlaying(false);
+    clock.current = chartCursor.time;
+  }, [chartCursor]);
+
+  // Pausing leaves the marker where the playback put it.
   useEffect(() => {
     const layer = cursor.current;
-    if (!layer || playing) return;
-    const point = routePosition(samples, cursorTime);
+    if (!layer) return;
+    const point = routePosition(samples, clock.current);
     if (point) {
       layer.dot.setLatLng(point).addTo(layer.map).bringToFront();
     } else {
       layer.dot.remove();
     }
-  }, [samples, cursorTime, playing, startLabel, finishLabel, zoomIn, zoomOut]);
-
-  // Moving the chart cursor takes the marker over from the playback.
-  useEffect(() => setPlaying(false), [cursorTime]);
+  }, [samples, chartCursor, startLabel, finishLabel, zoomIn, zoomOut]);
 
   useEffect(() => {
     if (!playing) return;
+    const from = clock.current;
     const start = performance.now();
     let frame = requestAnimationFrame(function step(now) {
-      const progress = Math.max(0, now - start) / playbackMs;
-      if (progress >= 1) return setPlaying(false);
+      const time = clock.current = playbackTime(samples, from, Math.max(0, now - start) / playbackMs);
       const layer = cursor.current;
-      const point = playbackPosition(samples, progress);
+      const point = playbackPosition(samples, time);
       if (layer && point) layer.dot.setLatLng(point).addTo(layer.map);
+      seekChart.current?.(time);
+      if (time >= samples[samples.length - 1][0]) return setPlaying(false);
       frame = requestAnimationFrame(step);
     });
     return () => cancelAnimationFrame(frame);
-  }, [samples, playing]);
+  }, [samples, playing, seekChart]);
 
   if (loading) return <p className="muted" role="status">{t('Wczytywanie mapy…')}</p>;
   if (error || !segments) return <>
@@ -122,8 +131,8 @@ export default function WorkoutRouteMap({ url, children, cursorTime, zones }: {
     <div className="route-map" ref={container} role="region" aria-label={t('Mapa trasy GPS')} />
     {tileError && <p className="muted" role="status">{t('Część podkładu mapy jest niedostępna.')}</p>}
     {samples.length > 1 && <button type="button" className="button route-play" onClick={() => setPlaying(!playing)}>
-      {playing ? <Square size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
-      {playing ? t('Zatrzymaj') : t('Odtwórz trasę')}
+      {playing ? <Pause size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}
+      {playing ? t('Wstrzymaj') : t('Odtwórz trasę')}
     </button>}
   </>;
 }

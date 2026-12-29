@@ -2,7 +2,7 @@ import { useLanguage } from './i18n';
 import type { Language } from './i18n';
 import { providers, providerNames } from '../../shared/providers';
 import type { Provider } from '../../shared/providers';
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   Activity, ChartNoAxesCombined, CircleAlert, Clock3, HeartPulse, ListOrdered, LoaderCircle, RefreshCw, Route, Sparkles, Timer,
 } from 'lucide-react';
@@ -10,6 +10,7 @@ import type { Detail, Lap } from './api';
 import { errorLabel } from './api';
 import { StatePanel } from './components';
 import { ChartFrame } from './ChartFrame';
+import type { ChartSeek } from './ChartFrame';
 import { EffortTiles } from './EffortTiles';
 import { WorkoutRoute } from './WorkoutRoute';
 import { distance, duration, missing, numeric, observationText, pace } from './format';
@@ -130,17 +131,20 @@ function ProviderInterpretation({ provider, workout, dates, interpretationAvaila
 
 function WorkoutVisuals({ workout }: { workout: Detail }) {
   const { language, t } = useLanguage();
-  const [cursorTime, setCursorTime] = useState<number | null>(null);
+  // A new object for each move the reader makes in the chart, also one to the same time.
+  const [chartCursor, setChartCursor] = useState<{ time: number | null }>({ time: null });
+  const seekChart: ChartSeek = useRef(null);
+  const moveCursor = useCallback((time: number | null) => setChartCursor({ time }), []);
   // Each refresh brings a new array. Compare its content, or the map is drawn again and loses its zoom.
   const hrZones = JSON.stringify(workout.metrics.hrZones);
   const zones = useMemo(() => zoneLimits(hrZones && JSON.parse(hrZones)), [hrZones]);
   const chartUrl = `/api/workouts/${encodeURIComponent(workout.id)}/chart?lang=${language}&embed=1&revision=${workout.analysisVersion}`;
 
   return <>
-    <WorkoutRoute id={workout.id} analysisVersion={workout.analysisVersion} cursorTime={cursorTime} zones={zones} />
+    <WorkoutRoute id={workout.id} analysisVersion={workout.analysisVersion} chartCursor={chartCursor} seekChart={seekChart} zones={zones} />
     <section className="panel" aria-labelledby="chart-heading">
       <div className="panel__header"><h2 id="chart-heading"><ChartNoAxesCombined size={21} aria-hidden="true" />{t('Wykresy')}</h2></div>
-      {workout.chart ? <ChartFrame title={t('Interaktywne wykresy treningu')} src={chartUrl} onCursor={setCursorTime} /> :
+      {workout.chart ? <ChartFrame title={t('Interaktywne wykresy treningu')} src={chartUrl} onCursor={moveCursor} seek={seekChart} /> :
         <div className="panel__body"><p className="muted">{t('W danych tej aktywności brakuje pomiarów do wyświetlenia wykresów.')}</p></div>}
     </section>
   </>;

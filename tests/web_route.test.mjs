@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import test from 'node:test';
-import { playbackPosition, routePosition, routeSamples, zoneLimits, zoneRuns } from '../web/client/src/route-position.ts';
+import { playbackPosition, playbackTime, routePosition, routeSamples, zoneLimits, zoneRuns } from '../web/client/src/route-position.ts';
 
 const { previewRoute } = createRequire(import.meta.url)('../suunto_cloud/fit/preview_route.cjs');
 
@@ -31,7 +31,10 @@ test('a route is cut into heart-rate zones that share their end points', () => {
 
 test('playback follows active time and bridges gaps only within a segment', () => {
   const samples = routeSamples([[[50, 20, 0], [51, 20, 40]], [[60, 30, 60], [61, 30, 100]]]);
-  assert.deepEqual([0, 0.2, 0.8, 1].map(progress => playbackPosition(samples, progress)), [[50, 20], [50.5, 20], [60.5, 30], [61, 30]]);
-  assert.equal(playbackPosition(samples, 0.5), null);
+  const at = (share, from = null) => playbackPosition(samples, playbackTime(samples, from, share));
+  assert.deepEqual([0, 0.2, 0.8, 1].map(share => at(share)), [[50, 20], [50.5, 20], [60.5, 30], [61, 30]]);
+  assert.equal(at(0.5), null);
   assert.equal(routePosition(samples, 20), null);
+  // A paused playback resumes where it stopped, ends at the finish and starts over from there.
+  assert.deepEqual([[40, 0.25], [80, 0.5], [100, 0], [-5, 0]].map(([from, share]) => playbackTime(samples, from, share)), [65, 100, 0, 0]);
 });
