@@ -4,6 +4,8 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.16.0] - 2026-12-29
+
 ### Changed
 
 - The chart cursor follows the route playback, so the readings of every panel move
@@ -333,7 +335,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.15.0...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.16.0...develop
+[1.16.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.14.0...v1.15.0
 [1.14.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.12.0...v1.13.0
