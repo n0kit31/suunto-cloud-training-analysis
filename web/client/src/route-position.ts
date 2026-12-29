@@ -48,10 +48,17 @@ export function routePosition(samples: Sample[], time: number | null, maxGap = 1
   return null;
 }
 
-// The position at a share (0 to 1) of the recorded active time. Null between two segments.
-export function playbackPosition(samples: Sample[], progress: number): RoutePosition | null {
+// The active time a playback reaches after a share (1 is the whole route) of its duration.
+// It resumes from the time `from`, and starts over without one or once that is the end.
+export function playbackTime(samples: Sample[], from: number | null, share: number): number {
   const start = samples[0][0];
   const end = samples[samples.length - 1][0];
+  const origin = from === null || from >= end ? start : Math.max(start, from);
+  return Math.min(end, origin + (end - start) * share);
+}
+
+// The position at an active time of the playback. Null between two segments.
+export function playbackPosition(samples: Sample[], time: number): RoutePosition | null {
   // A long workout is thinned to samples over 10 s apart, so playback draws a line across any gap in a segment.
-  return routePosition(samples, start + (end - start) * progress, Infinity);
+  return routePosition(samples, time, Infinity);
 }

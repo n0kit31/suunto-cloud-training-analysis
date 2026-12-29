@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { RefObject } from 'react';
 import { useTheme } from './theme';
 
 // The same breakpoint as the tablet rules in styles.css.
@@ -18,13 +19,21 @@ function saveSvg(name: string, svg: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function ChartFrame({ src, title, onCursor }: {
-  src: string; title: string; onCursor: (time: number | null) => void;
+export type ChartSeek = RefObject<((time: number) => void) | null>;
+
+export function ChartFrame({ src, title, onCursor, seek }: {
+  src: string; title: string; onCursor: (time: number | null) => void; seek: ChartSeek;
 }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const compact = useSyncExternalStore(watchScreen, () => compactScreen.matches);
   const { theme } = useTheme();
   const [height, setHeight] = useState<number>();
+
+  useLayoutEffect(() => {
+    // The sandboxed chart has an opaque origin, so the message cannot name it. It carries a time only.
+    seek.current = (time) => frame.current?.contentWindow?.postMessage({ type: 'suunto-chart-seek', time }, '*');
+    return () => { seek.current = null; };
+  }, [seek]);
 
   useLayoutEffect(() => {
     function receive(event: MessageEvent) {

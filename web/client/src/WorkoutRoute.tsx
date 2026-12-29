@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useState } from 'react';
 import { LoaderCircle, Route } from 'lucide-react';
 import { useResource } from './api';
+import type { ChartSeek } from './ChartFrame';
 import { useLanguage } from './i18n';
 import { routeMarkerShapes } from './route-markers';
 import { zoneRuns } from './route-position';
@@ -8,8 +9,8 @@ import { zoneRuns } from './route-position';
 type Point = [x: number, y: number, heartRate?: number | null];
 const WorkoutRouteMap = lazy(() => import('./WorkoutRouteMap'));
 
-export function WorkoutRoute({ id, analysisVersion, cursorTime, zones }: {
-  id: string; analysisVersion: number; cursorTime: number | null; zones: number[] | null;
+export function WorkoutRoute({ id, analysisVersion, chartCursor, seekChart, zones }: {
+  id: string; analysisVersion: number; chartCursor: { time: number | null }; seekChart: ChartSeek; zones: number[] | null;
 }) {
   const { t } = useLanguage();
   const [retry, setRetry] = useState(0);
@@ -33,7 +34,7 @@ export function WorkoutRoute({ id, analysisVersion, cursorTime, zones }: {
       </> : segments && start && finish ? <>
         <p className="route-map-note muted">{t('Mapa pobiera kafelki oglądanego obszaru z OpenStreetMap.')}</p>
         <Suspense fallback={<p className="muted" role="status">{t('Wczytywanie mapy…')}</p>}>
-          <WorkoutRouteMap key={url} url={url + '&view=map'} cursorTime={cursorTime} zones={colored}>
+          <WorkoutRouteMap key={url} url={url + '&view=map'} chartCursor={chartCursor} seekChart={seekChart} zones={colored}>
             <svg className="workout-route" viewBox="0 0 800 360" role="img" aria-label={t('Ślad GPS z oznaczonym startem i metą')}>
               {segments.flatMap((line) => zoneRuns(line, colored, (point) => point[2])).map(({ zone, points }, index) =>
                 <polyline key={index} className={colored ? `route-zone-${zone + 1}` : undefined} vectorEffect="non-scaling-stroke"

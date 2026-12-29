@@ -187,7 +187,7 @@ const english: Record<string, string> = {
   'Wczytywanie mapy…': 'Loading map…',
   'Mapa trasy GPS': 'GPS route map',
   'Odtwórz trasę': 'Play route',
-  'Zatrzymaj': 'Stop',
+  'Wstrzymaj': 'Pause',
   'Nie udało się wczytać mapy.': 'Could not load the map.',
   'Część podkładu mapy jest niedostępna.': 'Some map tiles are unavailable.',
   'Powiększ': 'Zoom in',

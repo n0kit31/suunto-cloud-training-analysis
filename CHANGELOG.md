@@ -4,6 +4,13 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+### Changed
+
+- The chart cursor follows the route playback, so the readings of every panel move
+  with the marker on the map.
+- The playback pauses and resumes from the same place instead of stopping. Moving
+  the chart cursor pauses it too, and Play route then continues from the new position.
+
 ## [1.15.0] - 2026-12-28
 
 ### Added

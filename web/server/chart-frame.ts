@@ -46,6 +46,16 @@ const embedAssets = `<style>main > .help { display: none; } .chart-sheet > svg {
     cursor.observe(overlay, { attributes: true, attributeFilter: ['visibility'] });
     sendCursor();
 
+    // The route playback of the page moves the cursor. Its own moves are not reported back,
+    // so every cursor message comes from the reader.
+    window.addEventListener('message', event => {
+      const { type, time } = event.data ?? {};
+      if (event.source !== window.parent || type !== 'suunto-chart-seek' || !Number.isFinite(time)) return;
+      slider.value = time;
+      slider.dispatchEvent(new Event('input'));
+      previousTime = Number(slider.value);
+    });
+
     // The inspector follows a mouse only. A finger dragged sideways moves the cursor through the slider,
     // which also works in stored charts; up and down still scrolls the page.
     const svg = document.querySelector('.chart-sheet > svg');

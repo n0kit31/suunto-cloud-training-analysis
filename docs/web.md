@@ -34,7 +34,11 @@ The route is still visible when the basemap tiles are unavailable.
 
 **Play route** under the map moves the marker along the whole route in 20 seconds.
 It follows active time, so the marker slows down and speeds up as you did, and
-skips pauses. Moving the chart cursor stops the playback.
+skips pauses. The chart cursor moves with it and shows the readings of each panel;
+in a chart zoomed to a lap or a range it waits at the edge. **Pause** holds the
+marker and the cursor, and Play route goes on from there. Moving the chart cursor
+yourself pauses the playback, which then resumes from the new position. After the
+finish, or once you clear the cursor, it starts from the beginning.
 
 The route is colored by the heart-rate zone of each stretch, from gray for zone 1
 through blue, green and orange to red for zone 5. The zone limits are the ones
