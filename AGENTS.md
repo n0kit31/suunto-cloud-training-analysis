@@ -1,6 +1,6 @@
 # Repository and private data
 
-- The private GitHub repository covers this directory (`suunto-cloud`).
+- The public GitHub repository covers this directory (`suunto-cloud`).
 - Use `marcin@it-krzyzanowski.pl` for commits in this repository, configured
   locally with Git (`user.email`); preserve global Git settings.
 - Never add to Git or upload real keys, secrets, access tokens, refresh tokens,
