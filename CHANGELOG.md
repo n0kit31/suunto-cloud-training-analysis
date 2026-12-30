@@ -19,17 +19,19 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
   under the heading.
 - In the distance chart, picking a sport in the legend shows only that sport,
   and picking another adds it. With none picked the chart shows them all.
-- The workout page leaves out the captions that explained the time axis, the
-  wake dates and the colors of the history charts. Reports made from the
+- The workout page hides the captions under the charts: the time axis, the
+  wake dates, the colors of the history charts, the calculated reference and
+  the after-workout values. The SVG download and reports made from the
   command line keep them.
 - Sync notices sit in the page above the heading instead of floating over the
   buttons. They fade in and out, and wait while the mouse moves over them or
   the keyboard focus is on them. A notice that arrives further down the page
   appears when you are back at the top, and its time starts then.
 - The whole row of the activity list opens the workout.
-- On phones and tablets buttons, fields, chart toggles, and map zoom are at
-  least 44 px tall, the sync result and error links have a touch area of that
-  height, and the page arrows fill the row.
+- On touch screens buttons, fields, chart toggles, the controls inside the
+  workout charts, and map zoom are at least 44 px tall, and the sync result
+  and error links have a touch area of that height. On phones the page arrows
+  fill the row.
 - The README screenshots show the new look: the Kilometres chart above the
   list, the whole workout page with the watch estimate tiles and the route
   colored by heart-rate zone, the pinned chart cursor, and the settings. They
@@ -39,6 +41,8 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 - The lap table is tighter on phones, so a typical run fits a 390 px wide
   screen without cutting its last column.
+- On phones the first column of the table under the Kilometres chart keeps
+  its heading instead of showing "#".
 - The page-size select on iOS is as tall as the fields beside it.
 - Chart axis labels are 12 px, and the OpenStreetMap link is readable in the
   light theme.

@@ -12,6 +12,9 @@ main { max-width: none; padding: 0; }
 .inspector { padding-inline: 20px; box-shadow: none; }
 button, .zoom-controls select { border-radius: 8px; }
 .zoom-controls select { padding: 7px 8px; background: white; border: 1px solid #bac5cf; }
+@media (pointer: coarse) { button, .zoom-controls select { min-height: 44px; } }
+[data-caption] { display: none; }
+[data-embed] { display: inline; }
 `;
 const embedAssets = `<style>main > .help { display: none; } .chart-sheet > svg { touch-action: pan-y; -webkit-touch-callout: none; }</style><script>
 (() => {
@@ -107,9 +110,9 @@ function dropFootnotes(html: string) {
     (_original, start, height, box) => `${start}${Number(height) - footnoteRoom}${box}${Number(height) - footnoteRoom}"`);
 }
 
-// The workout page leaves out the captions that explain the axes and the colors. Their nodes stay, emptied:
-// the phone layout finds the notes of a history chart through its centered caption.
-const axisCaption = /(>)(?:Time axis: active workout time|Workout panels: active time · Recovery panels: local wake date)(?: · b(lue bands: [^<]*))?(<)/;
+// The workout page hides the captions that explain the axes and the colors. They stay in the chart,
+// marked for the embed style, so the SVG download keeps them.
+const axisCaption = /(<text\b[^>]*)>((?:Time axis: active workout time|Workout panels: active time · Recovery panels: local wake date)(?: · b(lue bands: [^<]*))?)<\/text>/;
 const captions = [
   'Feeling colors: 4–5 green, 3 yellow, 1–2 red; missing ratings stay gray.',
   'History colors: green = within reference; yellow = outside; red = large deviation. Feeling: 4–5 green, 3 yellow, 1–2 red.',
@@ -121,9 +124,11 @@ const captions = [
 ];
 
 // Takes the stored English chart, before its labels are translated.
-export function dropCaptions(html: string) {
-  html = html.replace(axisCaption, (_original, start, bands, end) => `${start}${bands ? `B${bands}` : ''}${end}`);
-  for (const caption of captions) html = html.replace(`>${caption}<`, '><');
+export function hideCaptions(html: string) {
+  // The page still says what the blue bands are. That line is hidden wherever the embed style is missing.
+  html = html.replace(axisCaption, (_original, tag, caption, bands) => `${tag} data-caption="">${caption}</text>` +
+    (bands ? `${tag} data-embed="" display="none">B${bands}</text>` : ''));
+  for (const caption of captions) html = html.replace(`>${caption}<`, ` data-caption="">${caption}<`);
   return html;
 }
 

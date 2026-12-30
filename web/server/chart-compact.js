@@ -127,7 +127,7 @@
       bottom = Math.max(bottom, last);
     }
     drawing(parent, `0 ${plotTop} ${width} ${bottom + 8 - plotTop}`, [group]);
-    for (const node of notes) html('p', parent, node.textContent);
+    for (const node of notes) if (!node.hasAttribute('data-caption')) html('p', parent, node.textContent);
   }
 
   function panel(group) {
@@ -159,7 +159,10 @@
         continue;
       }
       if (node.tagName === 'text') {
-        html(heading ? 'h2' : node.getAttribute('font-weight') ? 'h3' : 'p', seenMetric ? notes : intro, node.textContent);
+        // A caption the page hides stays in the full-size chart only.
+        if (!node.hasAttribute('data-caption')) {
+          html(heading ? 'h2' : node.getAttribute('font-weight') ? 'h3' : 'p', seenMetric ? notes : intro, node.textContent);
+        }
         heading = false;
       } else if (section === 'workout-tiles') {
         tiles(intro, node.children);

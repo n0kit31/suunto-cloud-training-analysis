@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { chartHtml } from '../suunto_cloud/reporting/interactive.mjs';
 import { analyzeFit } from '../suunto_cloud/web_analysis.mjs';
-import { dropCaptions, embedChart } from '../web/server/chart-frame.ts';
+import { embedChart, hideCaptions } from '../web/server/chart-frame.ts';
 import { presentChart } from '../web/server/chart-language.ts';
 import { fitActivity } from './support/fit.mjs';
 
@@ -40,12 +40,34 @@ test('web workout chart shows pre-workout sleep and HRV from the private sleep s
   const caption = /Wake date ·|colors:|Workout panels:|After-workout values|Calculated reference|Insufficient history|Data pobudki|Kolory |Wykresy treningu:|Wartości po treningu|referencja:/;
   assert.match(chart, caption);
   assert.match(polish, caption);
-  assert.doesNotMatch(dropCaptions(chart), caption);
-  assert.doesNotMatch(presentChart(dropCaptions(chart), 'Running', 'pl', null), caption);
-  // The emptied captions stay, so the phone layout still finds the notes after them.
-  assert.equal(dropCaptions(chart).match(/<text /g).length, chart.match(/<text /g).length);
-  assert.match(dropCaptions('<text>Time axis: active workout time · blue bands: interval before a slower workout step</text>'),
-    />Blue bands: interval before a slower workout step</);
+  // The page hides the marked captions with the embed style; the SVG download keeps their text.
+  const shown = html => html.replace(/<text\b[^>]* data-caption="">[^<]*<\/text>/g, '');
+  const marked = hideCaptions(chart);
+  assert.match(marked, caption);
+  assert.doesNotMatch(shown(marked), caption);
+  assert.match(presentChart(marked, 'Running', 'pl', null), caption);
+  assert.doesNotMatch(shown(presentChart(marked, 'Running', 'pl', null)), caption);
+  assert.match(embedChart(marked), /\[data-caption\] \{ display: none; \}/);
+  for (const text of [
+    'Time axis: active workout time',
+    'Workout panels: active time · Recovery panels: local wake date',
+    'Feeling colors: 4–5 green, 3 yellow, 1–2 red; missing ratings stay gray.',
+    'History colors: green = within reference; yellow = outside; red = large deviation. Feeling: 4–5 green, 3 yellow, 1–2 red.',
+    'Calculated reference: central 80% of the preceding 60 days; selected night excluded. Not the Suunto normal range.',
+    'Insufficient history for a reference. The 7-day average requires at least 3 nights.',
+    'Wake date · workout local time',
+    'After-workout values are separate; they do not enter the pre-workout average or reference. Missing nights remain gaps.',
+    'Wake date · labels: sleep h:mm · quality /100',
+  ]) assert.equal(hideCaptions(`<text x="85">${text}</text>`), `<text x="85" data-caption="">${text}</text>`);
+  // With blue bands the page keeps a line that names them, hidden wherever the embed style is missing.
+  const bands = 'lue bands: interval before a slower workout step';
+  assert.equal(hideCaptions(`<text x="85">Time axis: active workout time · b${bands}</text>`),
+    `<text x="85" data-caption="">Time axis: active workout time · b${bands}</text>` +
+    `<text x="85" data-embed="" display="none">B${bands}</text>`);
+  const banded = chart.replace('>Workout panels: active time · Recovery panels: local wake date<', match => match.slice(0, -1) + ' · b' + bands + '<');
+  assert.notEqual(banded, chart);
+  assert.match(presentChart(hideCaptions(banded), 'Running', 'pl', null),
+    / data-embed="" display="none">Niebieskie pasma: odcinek przed wolniejszym etapem treningu</);
   assert.match(polish, />Nocne HRV · ostatnie 7 nocy</);
   assert.match(polish, />Fazy snu · te same noce</);
   assert.match(polish, />Sen przed treningiem</);

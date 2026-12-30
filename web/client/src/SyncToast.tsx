@@ -51,7 +51,9 @@ export function SyncToast({ notice, dismiss }: { notice: SyncNotice | null; dism
   const [shown, setShown] = useState<SyncNotice | null>(null);
   // A mouse that moves over the notice pauses it. One that rests where the notice opens, as after a click
   // on the sync button, does not: browsers report it too when the page moves under it, at the same place.
-  const [paused, setPaused] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const paused = hovered || focused;
   const mouse = useRef<{ x: number; y: number } | null>(null);
   // The notice opens and closes only on screen. Above the visible part it would move the page the reader is on.
   if (inView && notice && notice !== shown) setShown(notice);
@@ -66,7 +68,9 @@ export function SyncToast({ notice, dismiss }: { notice: SyncNotice | null; dism
 
   useEffect(() => {
     if (notice) return;
-    setPaused(false); // The pointer and the focus leave a removed notice without an event.
+    // The pointer and the focus leave a removed notice without an event.
+    setHovered(false);
+    setFocused(false);
     // A timer, not transitionend: with reduced motion there is no transition to wait for.
     const timer = window.setTimeout(() => setShown(null), fadeMs);
     return () => window.clearTimeout(timer);
@@ -85,10 +89,10 @@ export function SyncToast({ notice, dismiss }: { notice: SyncNotice | null; dism
       onPointerMove={(event) => {
         if (event.pointerType !== 'mouse') return;
         const { clientX: x, clientY: y } = event;
-        if (mouse.current && (mouse.current.x !== x || mouse.current.y !== y)) setPaused(true);
+        if (mouse.current && (mouse.current.x !== x || mouse.current.y !== y)) setHovered(true);
         mouse.current = { x, y };
       }}
-      onPointerLeave={() => { mouse.current = null; setPaused(false); }} onFocus={() => setPaused(true)} onBlur={() => setPaused(false)}>
+      onPointerLeave={() => { mouse.current = null; setHovered(false); }} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}>
       <div>
         {shown && Icon && <div className={`sync-toast sync-toast--${shown.tone}`}>
           <div className="sync-toast__message" role={shown.tone === 'error' ? 'alert' : 'status'}>

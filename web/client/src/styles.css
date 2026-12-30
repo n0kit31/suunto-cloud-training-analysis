@@ -948,8 +948,8 @@ h1 {
   .laps-table :is(th, td) { padding: 0.6rem 0.1rem; }
   .laps-table :is(th, td):first-child { padding-inline: 0.7rem 0.2rem; }
   .laps-table :is(th, td):last-child { padding-inline-end: 0.7rem; }
-  .laps-table thead th:first-child { font-size: 0; }
-  .laps-table thead th:first-child::before { content: "#"; font-size: 0.65rem; }
+  .laps-scroll thead th:first-child { font-size: 0; }
+  .laps-scroll thead th:first-child::before { content: "#"; font-size: 0.65rem; }
 }
 
 @media (max-width: 480px) {
