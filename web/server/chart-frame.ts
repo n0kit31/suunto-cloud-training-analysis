@@ -12,7 +12,7 @@ main { max-width: none; padding: 0; }
 .inspector { padding-inline: 20px; box-shadow: none; }
 button, .zoom-controls select { border-radius: 8px; }
 .zoom-controls select { padding: 7px 8px; background: white; border: 1px solid #bac5cf; }
-@media (pointer: coarse) { button, .zoom-controls select { min-height: 44px; } }
+@media (pointer: coarse) { button, .zoom-controls select { min-height: 44px; } .timeline input { height: 44px; } }
 [data-caption] { display: none; }
 [data-embed] { display: inline; }
 `;

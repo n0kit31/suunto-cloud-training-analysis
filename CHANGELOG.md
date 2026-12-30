@@ -19,10 +19,10 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
   under the heading.
 - In the distance chart, picking a sport in the legend shows only that sport,
   and picking another adds it. With none picked the chart shows them all.
-- The workout page hides the captions under the charts: the time axis, the
-  wake dates, the colors of the history charts, the calculated reference and
-  the after-workout values. The SVG download and reports made from the
-  command line keep them.
+- The workout page hides the explanatory captions of the charts: the time
+  axis, the wake dates, the colors of the history charts, the calculated
+  reference and the after-workout values. The SVG download and reports made
+  from the command line keep them.
 - Sync notices sit in the page above the heading instead of floating over the
   buttons. They fade in and out, and wait while the mouse moves over them or
   the keyboard focus is on them. A notice that arrives further down the page
