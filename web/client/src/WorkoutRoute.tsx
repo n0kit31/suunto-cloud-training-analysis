@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useState } from 'react';
-import { LoaderCircle, Route } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
 import { useResource } from './api';
 import type { ChartSeek } from './ChartFrame';
 import { useLanguage } from './i18n';
@@ -23,7 +23,7 @@ export function WorkoutRoute({ id, analysisVersion, chartCursor, seekChart, zone
 
   return <section className="panel" aria-labelledby="route-heading">
     <div className="panel__header">
-      <h2 id="route-heading"><Route size={21} aria-hidden="true" />{t('Trasa GPS')}</h2>
+      <h2 id="route-heading">{t('Trasa GPS')}</h2>
     </div>
     <div className="panel__body route-panel__body">
       {route.loading ? <p className="route-status muted" role="status">

@@ -45,6 +45,12 @@ export function pace(value: unknown) {
   return time === missing ? time : `${time}\u00a0min/km`;
 }
 
+// The unit follows the last no-break space. Digits there are a thousands group of a number without a unit.
+export function splitUnit(text: string) {
+  const at = text.lastIndexOf('\u00a0');
+  return at < 0 || /^\d/.test(text.slice(at + 1)) ? [text, ''] : [text.slice(0, at), text.slice(at + 1)];
+}
+
 export { normalizeSport, sportLabel } from '../../shared/language';
 
 export function observationText(text: string, language: Language) {

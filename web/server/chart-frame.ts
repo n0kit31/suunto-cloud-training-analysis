@@ -4,6 +4,18 @@ const compactStyle = readFileSync(new URL('./chart-compact.css', import.meta.url
 const compactScript = readFileSync(new URL('./chart-compact.js', import.meta.url), 'utf8');
 const darkStyle = readFileSync(new URL('./chart-dark.css', import.meta.url), 'utf8');
 const head = '<head>';
+// The chart lies flush in its panel of the page: no second background, frame or shadow around it.
+// These rules follow the styles of the chart, which they change.
+const flushStyle = `:root { background: #ffffff; }
+main { max-width: none; padding: 0; }
+.chart-sheet { border: 0; border-radius: 0; }
+.inspector { padding-inline: 20px; box-shadow: none; }
+button, .zoom-controls select { border-radius: 8px; }
+.zoom-controls select { padding: 7px 8px; background: white; border: 1px solid #bac5cf; }
+@media (pointer: coarse) { button, .zoom-controls select { min-height: 44px; } .timeline input { height: 44px; } }
+[data-caption] { display: none; }
+[data-embed] { display: inline; }
+`;
 const embedAssets = `<style>main > .help { display: none; } .chart-sheet > svg { touch-action: pan-y; -webkit-touch-callout: none; }</style><script>
 (() => {
   if (window.parent === window) return;
@@ -98,10 +110,32 @@ function dropFootnotes(html: string) {
     (_original, start, height, box) => `${start}${Number(height) - footnoteRoom}${box}${Number(height) - footnoteRoom}"`);
 }
 
+// The workout page hides the captions that explain the axes and the colors. They stay in the chart,
+// marked for the embed style, so the SVG download keeps them.
+const axisCaption = /(<text\b[^>]*)>((?:Time axis: active workout time|Workout panels: active time · Recovery panels: local wake date)(?: · b(lue bands: [^<]*))?)<\/text>/;
+const captions = [
+  'Feeling colors: 4–5 green, 3 yellow, 1–2 red; missing ratings stay gray.',
+  'History colors: green = within reference; yellow = outside; red = large deviation. Feeling: 4–5 green, 3 yellow, 1–2 red.',
+  'Calculated reference: central 80% of the preceding 60 days; selected night excluded. Not the Suunto normal range.',
+  'Insufficient history for a reference. The 7-day average requires at least 3 nights.',
+  'Wake date · workout local time',
+  'After-workout values are separate; they do not enter the pre-workout average or reference. Missing nights remain gaps.',
+  'Wake date · labels: sleep h:mm · quality /100',
+];
+
+// Takes the stored English chart, before its labels are translated.
+export function hideCaptions(html: string) {
+  // The page still says what the blue bands are. That line is hidden wherever the embed style is missing.
+  html = html.replace(axisCaption, (_original, tag, caption, bands) => `${tag} data-caption="">${caption}</text>` +
+    (bands ? `${tag} data-embed="" display="none">B${bands}</text>` : ''));
+  for (const caption of captions) html = html.replace(`>${caption}<`, ` data-caption="">${caption}<`);
+  return html;
+}
+
 export function embedChart(html: string, { compact = false, dark = false } = {}) {
-  const styles = (compact ? compactStyle : '') + (dark ? darkStyle : '');
+  const styles = flushStyle + (compact ? compactStyle : '') + (dark ? darkStyle : '');
   html = dropFootnotes(html);
   return (compact ? addCompactScript(html) : html)
     .replace(head, () => head + embedAssets)
-    .replace('</head>', (end) => styles ? `<style>${styles}</style>${end}` : end);
+    .replace('</head>', (end) => `<style>${styles}</style>${end}`);
 }

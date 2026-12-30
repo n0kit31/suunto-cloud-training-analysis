@@ -381,12 +381,12 @@ personal reports out of commits and issue attachments.
 
 ## Releases
 
-[**1.16.0**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.16.0)
-moves the chart cursor with the route playback and lets the playback pause and
-resume.
+[**1.17.0**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.17.0)
+gives the web application a new look, shows only the picked sports in the
+distance chart and hides the chart captions on the workout page.
 See [CHANGELOG.md](../CHANGELOG.md) for release notes and run
 `docker compose run --rm suunto --version` to check the installed version.
 
 Stable releases are maintained on `main` and identified by version tags such
-as `v1.16.0`. Release changes are committed on `develop`, merged into `main`,
+as `v1.17.0`. Release changes are committed on `develop`, merged into `main`,
 and tagged from `main`. Development of subsequent iterations continues on `develop`.

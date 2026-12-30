@@ -2,13 +2,12 @@ import React from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Activity, Bike, Dumbbell, Footprints, Medal, Mountain, Trophy, Waves } from 'lucide-react';
 import type { Workout } from './api';
-import { normalizeSport } from './format';
+import { normalizeSport, splitUnit } from './format';
 import { useLanguage } from './i18n';
 
-const statusLabels: Record<Workout['status'], string> = {
+const statusLabels: Record<Exclude<Workout['status'], 'ready'>, string> = {
   queued: 'W kolejce',
   running: 'Analizowanie',
-  ready: 'Gotowe',
   failed: 'Błąd analizy',
 };
 
@@ -111,7 +110,15 @@ export function WorkoutDistanceBadge({ workout }: { workout: Pick<Workout, 'spor
 
 export function WorkoutStatus({ status }: { status: Workout['status'] }) {
   const { t } = useLanguage();
+  // A finished analysis is the rule, so only the other states are named.
+  if (status === 'ready') return null;
   return <span className={`workout-status workout-status--${status}`}><span aria-hidden="true" />{t(statusLabels[status])}</span>;
+}
+
+// A value with its unit set smaller, as on an instrument.
+export function Reading({ text }: { text: string }) {
+  const [value, unit] = splitUnit(text);
+  return <>{value}{unit && <small className="unit">{'\u00a0'}{unit}</small>}</>;
 }
 
 export function SourceLabel({ source }: { source: Workout['source'] }) {

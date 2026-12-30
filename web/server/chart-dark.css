@@ -1,22 +1,22 @@
 /* Recolors stored charts through their fill and stroke attributes. The file and the SVG download stay light. */
-:root { color-scheme: dark; color: #f1ecef; background: #191618; }
-.inspector { background: #1f1c1e; border-color: #383236; box-shadow: none; }
-.readout span, .timeline, #cursor-status, .help, .chart-intro p, .chart-notes p { color: #b3a9af; }
-button, .zoom-controls select { color: #f1ecef; background: #292527; border-color: #5c5257; }
-button:hover:enabled { background: #383236; }
+:root { color-scheme: dark; color: #edf0f3; background: #1b1f24; }
+.inspector { background: #1b1f24; border-color: #2c333b; box-shadow: none; }
+.readout span, .timeline, #cursor-status, .help, .chart-intro p, .chart-notes p { color: #9aa5b1; }
+button, .zoom-controls select { color: #edf0f3; background: #23282e; border-color: #46505a; }
+button:hover:enabled { background: #2c333b; }
 button[aria-pressed="true"] { color: #a9c8f5; background: #1f2d42; border-color: #6fb0e6; }
 :focus-visible { outline-color: #6fb0e6; }
 .timeline input { accent-color: #6fb0e6; }
-.chart-sheet { background: #1f1c1e; border-color: #383236; }
-.chart-sheet svg .chart-note { fill: #b3a9af; }
+.chart-sheet { background: #1b1f24; border-color: #2c333b; }
+.chart-sheet svg .chart-note { fill: #9aa5b1; }
 
 /* Surfaces, ink and grid */
-svg :is([fill="#ffffff"], [fill="white"]) { fill: #1f1c1e; }
-svg [stroke="white"] { stroke: #1f1c1e; }
-svg[fill="#17212b"], svg [fill="#17212b"] { fill: #f1ecef; }
-svg [stroke="#17212b"] { stroke: #f1ecef; }
-svg [fill="#526170"] { fill: #b3a9af; }
-svg [stroke="#dce1e6"] { stroke: #3d373b; }
+svg :is([fill="#ffffff"], [fill="white"]) { fill: #1b1f24; }
+svg [stroke="white"] { stroke: #1b1f24; }
+svg[fill="#17212b"], svg [fill="#17212b"] { fill: #edf0f3; }
+svg [stroke="#17212b"] { stroke: #edf0f3; }
+svg [fill="#526170"] { fill: #9aa5b1; }
+svg [stroke="#dce1e6"] { stroke: #2f363e; }
 svg [fill="#e8f0f8"] { fill: #26303c; }
 
 /* Tiles: background, border, text */
@@ -32,8 +32,8 @@ svg [fill="#345875"] { fill: #a9c4dc; }
 svg [fill="#f2effb"] { fill: #2d2740; }
 svg [stroke="#ded5f1"] { stroke: #51456f; }
 svg [fill="#544383"] { fill: #c9b9f2; }
-svg [fill="#f3f6f8"] { fill: #292527; }
-svg [stroke="#dce2e7"] { stroke: #4d454a; }
+svg [fill="#f3f6f8"] { fill: #23282e; }
+svg [stroke="#dce2e7"] { stroke: #3d4650; }
 svg [fill="#e8f5eb"] { fill: #1d3526; }
 svg [stroke="#c5e2cd"] { stroke: #3b6349; }
 svg [fill="#226b3c"] { fill: #93d6a8; }
@@ -57,7 +57,7 @@ svg [stroke="#a2adb7"] { stroke: #6f7a84; }
 svg [fill="#4b57a9"] { fill: #4c5ed6; }
 svg [fill="#8d9ce8"] { fill: #7f95ea; }
 svg [fill="#bd75c4"] { fill: #cf63a8; }
-svg [fill="#cad2da"] { fill: #6f676b; }
+svg [fill="#cad2da"] { fill: #5d6772; }
 
 /* Workout metrics; readouts use the same colors as text */
 svg [fill="#b52f3c"] { fill: #f0808a; }

@@ -30,6 +30,7 @@ const chartLabels: Record<string, string> = {
   'Time axis: active workout time': 'Oś czasu: czas aktywny treningu',
   'Workout panels: active time · Recovery panels: local wake date': 'Wykresy treningu: czas aktywny · Regeneracja: lokalna data pobudki',
   'blue bands: interval before a slower workout step': 'niebieskie pasma: odcinek przed wolniejszym etapem treningu',
+  'Blue bands: interval before a slower workout step': 'Niebieskie pasma: odcinek przed wolniejszym etapem treningu',
   'Active workout time (min)': 'Czas aktywny treningu (min)',
   'Heart rate': 'Tętno',
   'Pace': 'Tempo',
