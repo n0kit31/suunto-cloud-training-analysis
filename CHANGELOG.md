@@ -4,6 +4,45 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+### Changed
+
+- The web application has a new look. Its grays are the ones the workout charts
+  are drawn in, and red is kept for the main action and the route. Blocks no
+  longer sit as cards inside cards, headings and labels have no icons, and
+  units are set smaller than their values.
+- The workout page opens with one band of readings: distance, active time,
+  heart rate and pace, followed by training effect, energy and threshold.
+  The charts lie flush in their panel.
+- The activity list names the state of a workout only while it is queued, being
+  analyzed or failed. On a phone a row reads in two lines, with the distance over
+  the time and the heart rate. The state of the library is a line of readings
+  under the heading.
+- In the distance chart, picking a sport in the legend shows only that sport,
+  and picking another adds it. With none picked the chart shows them all.
+- The workout page leaves out the captions that explained the time axis, the
+  wake dates and the colors of the history charts. Reports made from the
+  command line keep them.
+- Sync notices sit in the page above the heading instead of floating over the
+  buttons. They fade in and out, and wait while the mouse moves over them or
+  the keyboard focus is on them. A notice that arrives further down the page
+  appears when you are back at the top, and its time starts then.
+- The whole row of the activity list opens the workout.
+- On phones and tablets buttons, fields, chart toggles, and map zoom are at
+  least 44 px tall, the sync result and error links have a touch area of that
+  height, and the page arrows fill the row.
+- The README screenshots show the new look: the Kilometres chart above the
+  list, the whole workout page with the watch estimate tiles and the route
+  colored by heart-rate zone, the pinned chart cursor, and the settings. They
+  still use synthetic workouts only.
+
+### Fixed
+
+- The lap table is tighter on phones, so a typical run fits a 390 px wide
+  screen without cutting its last column.
+- The page-size select on iOS is as tall as the fields beside it.
+- Chart axis labels are 12 px, and the OpenStreetMap link is readable in the
+  light theme.
+
 ## [1.16.0] - 2026-12-29
 
 ### Changed

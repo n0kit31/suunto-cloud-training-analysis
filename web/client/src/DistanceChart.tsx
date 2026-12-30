@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Route } from 'lucide-react';
 import { useResource } from './api';
 import type { Distances } from './api';
 import { numeric, sportLabel } from './format';
 import { useLanguage } from './i18n';
+import { Reading } from './components';
 
 // Validated categorical order for stacked bars; unnamed sports share the grey.
 const colors = [
@@ -25,7 +25,7 @@ export function DistanceChart({ from, to, timeZone, revision, interval }: {
 }) {
   const { language, t } = useLanguage();
   const [unit, setUnit] = useState<Distances['unit']>('week');
-  const [hidden, setHidden] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>([]);
   const [active, setActive] = useState<number | null>(null);
   const [shown, setShown] = useState<Distances>();
   const query = new URLSearchParams({ unit, timeZone });
@@ -41,7 +41,10 @@ export function DistanceChart({ from, to, timeZone, revision, interval }: {
   const series = [...data.sports, ''].filter((sport) => data.periods.some((period) => period.distanceM[sport] > 0));
   const color = (sport: string) => sport ? colors[data.sports.indexOf(sport)] : otherColor;
   const name = (sport: string) => sport ? sportLabel(sport, language) : t('Pozostałe');
-  const visible = series.filter((sport) => !hidden.includes(sport));
+  // The chart shows every sport until the reader picks some in the legend; then it shows the picked ones.
+  // A picked sport that the current range does not have counts as not picked.
+  const chosen = picked.filter((sport) => series.includes(sport));
+  const visible = chosen.length ? series.filter((sport) => chosen.includes(sport)) : series;
   const sum = (values: Record<string, number>) => visible.reduce((total, sport) => total + (values[sport] ?? 0), 0);
   const km = (metres: number, whole = true) => numeric(metres / 1000, 'km', whole, language);
   const totals = data.periods.map((period) => sum(period.distanceM));
@@ -60,14 +63,14 @@ export function DistanceChart({ from, to, timeZone, revision, interval }: {
   const title = (day: string) => weekly ? t('Tydzień od {date}', { date: long.format(new Date(day)) }) : long.format(new Date(day));
   const every = Math.ceil(data.periods.length / 12);
   const labelled = (index: number) => (data.periods.length - 1 - index) % every === 0;
-  const toggle = (sport: string) => setHidden(hidden.includes(sport)
-    ? hidden.filter((item) => item !== sport) : [...hidden, sport]);
+  const toggle = (sport: string) => setPicked(chosen.includes(sport)
+    ? chosen.filter((item) => item !== sport) : [...chosen, sport]);
 
   return (
     <section className="panel distance" aria-labelledby="distance-heading">
       <div className="panel__header">
         <div>
-          <h2 id="distance-heading"><Route size={20} aria-hidden="true" />{t('Kilometry')}</h2>
+          <h2 id="distance-heading">{t('Kilometry')}</h2>
           <p className="distance__range">{t(from || to ? 'Zakres z filtra dat' : weekly ? 'Ostatnie 12 tygodni' : 'Ostatnie 12 miesięcy')}</p>
         </div>
         <div className="distance__units" role="group" aria-label={t('Okres słupka')}>
@@ -78,13 +81,13 @@ export function DistanceChart({ from, to, timeZone, revision, interval }: {
       </div>
       <div className="panel__body">
         <dl className="distance__totals">
-          <div><dt>{t('Razem')}</dt><dd>{km(total)}</dd></div>
-          <div><dt>{t(weekly ? 'Średnio na tydzień' : 'Średnio na miesiąc')}</dt><dd>{km(average)}</dd></div>
+          <div><dt>{t('Razem')}</dt><dd><Reading text={km(total)} /></dd></div>
+          <div><dt>{t(weekly ? 'Średnio na tydzień' : 'Średnio na miesiąc')}</dt><dd><Reading text={km(average)} /></dd></div>
           <div><dt>{t('Aktywności')}</dt><dd>{numeric(data.periods.reduce((all, period) => all + sum(period.count), 0), '', true, language)}</dd></div>
         </dl>
         <div className="distance__legend" role="group" aria-label={t('Sporty na wykresie')}>
           {series.map((sport) => (
-            <button key={sport} type="button" aria-pressed={!hidden.includes(sport)} onClick={() => toggle(sport)}>
+            <button key={sport} type="button" aria-pressed={chosen.includes(sport)} onClick={() => toggle(sport)}>
               <i style={{ background: color(sport) }} aria-hidden="true" />{name(sport)}
             </button>
           ))}

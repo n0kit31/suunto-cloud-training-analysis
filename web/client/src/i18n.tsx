@@ -115,7 +115,6 @@ const english: Record<string, string> = {
   'Następna': 'Next',
   'W kolejce': 'Queued',
   'Analizowanie': 'Analyzing',
-  'Gotowe': 'Ready',
   'Błąd analizy': 'Analysis failed',
   'Plik FIT': 'FIT file',
   'Maksymalne tętno': 'Maximum heart rate',

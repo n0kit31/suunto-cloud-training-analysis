@@ -2,12 +2,12 @@ import { useLanguage } from './i18n';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent, MouseEvent } from 'react';
 import {
-  Activity, ArrowLeft, CalendarDays, CircleAlert, Clock3, History, ListFilter, LoaderCircle, Mountain, RefreshCw, Route,
+  ArrowLeft, CircleAlert, Clock3, History, Info, ListFilter, LoaderCircle, Mountain, RefreshCw, Route,
   Settings, Upload, Watch,
 } from 'lucide-react';
 import { errorLabel, messageFromError, submit, useResource } from './api';
 import type { Detail, ImportResult, Status, Workout, Workouts } from './api';
-import { SourceLabel, SportIcon, StatePanel, WorkoutDistanceBadge, WorkoutStatus } from './components';
+import { Reading, SourceLabel, SportIcon, StatePanel, WorkoutDistanceBadge, WorkoutStatus } from './components';
 import { distance, duration, formatDates, missing, numeric, sportLabel } from './format';
 import type { DateLabels } from './format';
 import { WorkoutDetail } from './WorkoutDetail';
@@ -91,11 +91,9 @@ function StatStrip({ total, status, dates, filtered, onErrors }: {
   return (
     <div className="stat-strip" aria-label={t("Stan biblioteki")}>
       <div className="stat">
-        <span className="stat__icon"><Activity size={19} aria-hidden="true" /></span>
         <div><p>{t(filtered ? 'Pasujące treningi' : 'Treningi w bibliotece')}</p><strong>{total === undefined ? missing : numeric(total, '', true, language)}</strong></div>
       </div>
       <div className="stat">
-        <span className="stat__icon"><CalendarDays size={19} aria-hidden="true" /></span>
         <div>
           <p>{t('Ostatnia synchronizacja')}</p>
           <strong>{status?.lastSyncedAt ? dates.dateTime(status.lastSyncedAt) : missing}</strong>
@@ -106,7 +104,6 @@ function StatStrip({ total, status, dates, filtered, onErrors }: {
         </div>
       </div>
       <div className="stat">
-        <span className="stat__icon"><Clock3 size={19} aria-hidden="true" /></span>
         <div>
           <p>{t("Zadania w kolejce lub w toku")}</p>
           <strong>{pending === null ? missing : numeric(pending, '', true, language)}</strong>
@@ -127,7 +124,6 @@ function WorkoutTable({ workouts, navigate, dates }: { workouts: Workout[]; navi
       <thead role="rowgroup"><tr role="row">
         <th scope="col" role="columnheader">{t("Aktywność")}</th><th scope="col" role="columnheader">{t("Dystans")}</th>
         <th scope="col" role="columnheader">{t("Czas aktywny")}</th><th scope="col" role="columnheader">{t("Śr. tętno")}</th>
-        <th scope="col" role="columnheader">Status</th>
       </tr></thead>
       <tbody role="rowgroup">
         {workouts.map((workout) => (
@@ -139,15 +135,18 @@ function WorkoutTable({ workouts, navigate, dates }: { workouts: Workout[]; navi
                   <span className="workout-heading">
                     <strong>{sportLabel(workout.sport, language)}</strong>
                     <WorkoutDistanceBadge workout={workout} />
+                    <WorkoutStatus status={workout.status} />
                   </span>
-                  <time dateTime={new Date(workout.startedAt).toISOString()}>{dates.dateTime(workout.startedAt)}</time>
+                  <span className="activity-when">
+                    <time dateTime={new Date(workout.startedAt).toISOString()}>{dates.dateTime(workout.startedAt)}</time>
+                    <SourceLabel source={workout.source} />
+                  </span>
                 </span>
               </a>
             </th>
-            <td role="cell"><span className="mobile-label" aria-hidden="true">{t("Dystans")}</span>{distance(workout.distanceM, language)}</td>
-            <td role="cell"><span className="mobile-label" aria-hidden="true">{t("Czas aktywny")}</span>{duration(workout.activeSeconds)}</td>
-            <td role="cell"><span className="mobile-label" aria-hidden="true">{t("Śr. tętno")}</span>{numeric(workout.avgHr, t('ud./min'), true, language)}</td>
-            <td role="cell" className="table-state"><WorkoutStatus status={workout.status} /><SourceLabel source={workout.source} /></td>
+            <td role="cell"><Reading text={distance(workout.distanceM, language)} /></td>
+            <td role="cell">{duration(workout.activeSeconds)}</td>
+            <td role="cell"><Reading text={numeric(workout.avgHr, t('ud./min'), true, language)} /></td>
           </tr>
         ))}
       </tbody>
@@ -191,7 +190,7 @@ function Feedback({ notice }: { notice: Notice | null }) {
     <div className={`feedback${notice.error ? ' feedback--error' : ''}`} role={notice.error ? 'alert' : 'status'}>
       {notice.error
         ? <CircleAlert size={19} aria-hidden="true" />
-        : <Activity size={19} aria-hidden="true" />}
+        : <Info size={19} aria-hidden="true" />}
       <div>
         <p>{t(notice.text, notice.count === undefined ? undefined : { count: notice.count })}</p>
         {notice.files?.length ? <ul>{notice.files.map((file, index) => (
@@ -364,18 +363,10 @@ export function App() {
     return () => { cancelled = true; };
   }, [status.data?.lastSyncResult, refresh]);
 
-  useEffect(() => {
-    if (!syncNotice) return;
-    const delay = syncNotice.tone === 'error' || syncNotice.tone === 'warning' ? 8_000 : 5_000;
-    const timer = window.setTimeout(
-      () => setSyncNotice((current) => current === syncNotice ? null : current), delay,
-    );
-    return () => window.clearTimeout(timer);
-  }, [syncNotice]);
+  const dismissSyncNotice = useCallback(() => setSyncNotice(null), []);
 
   async function synchronize(history = false) {
     setPending('sync');
-    setSyncNotice(null);
     try {
       const { queued } = await submit<{ queued: boolean }>(history ? '/api/sync?history=1' : '/api/sync');
       setSyncNotice({
@@ -449,16 +440,16 @@ export function App() {
       <a href="#main-content" className="skip-link">{t("Przejdź do treści")}</a>
       <Header status={status.data} serviceDown={Boolean(status.error)} navigate={navigate}
         onSettings={() => setSettingsSection('suunto')} />
-      {syncNotice && <SyncToast notice={syncNotice} dismiss={() => setSyncNotice(null)} />}
       {settingsSection && <AppSettings initialSection={settingsSection} authorized={status.data?.authorized === true}
         onClose={() => setSettingsSection(null)} onAIChange={refresh} />}
       {showErrors && <JobErrors dates={dates} revision={revision} onClose={() => setShowErrors(false)}
         onChange={refresh} navigate={navigate} />}
       <main className="page" id="main-content">
+        <SyncToast notice={syncNotice} dismiss={dismissSyncNotice} />
         {selectedId ? (
           <>
-            <a href="/" onClick={navigate} className="button button--primary back-link">
-              <ArrowLeft size={19} aria-hidden="true" /> {t('Wróć do listy treningów')}
+            <a href="/" onClick={navigate} className="back-link">
+              <ArrowLeft size={18} aria-hidden="true" /> {t('Wróć do listy treningów')}
             </a>
             <div className="page-header">
               <div>

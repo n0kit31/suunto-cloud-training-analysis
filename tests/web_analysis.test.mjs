@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { chartHtml } from '../suunto_cloud/reporting/interactive.mjs';
 import { analyzeFit } from '../suunto_cloud/web_analysis.mjs';
-import { embedChart } from '../web/server/chart-frame.ts';
+import { dropCaptions, embedChart } from '../web/server/chart-frame.ts';
 import { presentChart } from '../web/server/chart-language.ts';
 import { fitActivity } from './support/fit.mjs';
 
@@ -37,6 +37,15 @@ test('web workout chart shows pre-workout sleep and HRV from the private sleep s
   assert.doesNotMatch(embedChart(chart), footnote);
   assert.doesNotMatch(embedChart(polish, { compact: true }), footnote);
   assert.equal(sheetHeight(embedChart(chart)), sheetHeight(chart) - 50);
+  const caption = /Wake date ·|colors:|Workout panels:|After-workout values|Calculated reference|Insufficient history|Data pobudki|Kolory |Wykresy treningu:|Wartości po treningu|referencja:/;
+  assert.match(chart, caption);
+  assert.match(polish, caption);
+  assert.doesNotMatch(dropCaptions(chart), caption);
+  assert.doesNotMatch(presentChart(dropCaptions(chart), 'Running', 'pl', null), caption);
+  // The emptied captions stay, so the phone layout still finds the notes after them.
+  assert.equal(dropCaptions(chart).match(/<text /g).length, chart.match(/<text /g).length);
+  assert.match(dropCaptions('<text>Time axis: active workout time · blue bands: interval before a slower workout step</text>'),
+    />Blue bands: interval before a slower workout step</);
   assert.match(polish, />Nocne HRV · ostatnie 7 nocy</);
   assert.match(polish, />Fazy snu · te same noce</);
   assert.match(polish, />Sen przed treningiem</);

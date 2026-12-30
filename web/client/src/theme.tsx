@@ -18,7 +18,7 @@ function storedTheme(): Theme {
 
 function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#1f1c1e' : '#ffffff');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#1b1f24' : '#ffffff');
 }
 
 // Applied while the script loads, so the first paint already uses the saved theme.

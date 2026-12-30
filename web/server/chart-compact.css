@@ -10,7 +10,7 @@ button, .zoom-controls select { min-height: 44px; }
 #range-stats { flex-basis: 100%; line-height: 1.5; }
 .timeline { flex-wrap: wrap; gap: 0 12px; }
 .timeline input { flex: 1 0 100%; height: 44px; margin: 0; }
-main { padding: 8px 8px 12px; }
+main { padding: 0 0 4px; }
 .chart-sheet { overflow: hidden; }
 .chart-sheet > svg { min-width: 0; }
 .chart-sheet svg { display: block; width: 100%; height: auto; font-family: inherit; }
@@ -21,7 +21,7 @@ main { padding: 8px 8px 12px; }
 [data-cursor-panel] > rect { display: none; }
 .chart-sheet svg [data-cursor-panel] > text { font-size: 15px; font-weight: 700; transform: translate(18px, -54px); }
 .chart-intro, .chart-notes { padding: 12px; }
-.chart-notes:empty { display: none; }
+.chart-notes:empty, :is(.chart-intro, .chart-notes) p:empty { display: none; }
 .chart-intro > svg { width: calc(100% + 24px); margin-inline: -12px; }
 .chart-intro h2, .chart-intro h3 { margin: 18px 0 6px; font-size: 16px; line-height: 1.35; }
 .chart-intro h2:first-child { margin-top: 0; }

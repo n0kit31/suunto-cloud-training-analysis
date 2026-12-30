@@ -15,7 +15,7 @@ import { authBodyLimit, authSettings, aiSettings } from './auth-channel.ts';
 import { providers, providerNames } from '../shared/providers.ts';
 import type { AISettingsUpdate, SuuntoSettingsUpdate } from './auth-channel.ts';
 import { presentChart } from './chart-language.ts';
-import { embedChart } from './chart-frame.ts';
+import { dropCaptions, embedChart } from './chart-frame.ts';
 import { artifactDirectory, isId, Store, uploadDirectory } from './store.ts';
 import { trainingHistoryDays } from './training-context.ts';
 import { distanceTotals, namedSports, periodStarts } from './distance.ts';
@@ -314,7 +314,7 @@ async function main() {
     const embedded = request.query.embed === '1';
     reply.header('Content-Security-Policy', chartPolicy)
       .header('Content-Language', language).type('text/html; charset=utf-8');
-    const scaled = rescaleArchivedAxes(html);
+    const scaled = embedded ? dropCaptions(rescaleArchivedAxes(html)) : rescaleArchivedAxes(html);
     const chart = language === 'en' && !row.device_model ? scaled : presentChart(scaled, row.sport, language, row.device_model);
     return reply.send(embedded ? embedChart(chart, {
       compact: request.query.compact === '1', dark: request.query.theme === 'dark',

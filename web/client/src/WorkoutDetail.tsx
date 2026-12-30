@@ -3,17 +3,15 @@ import type { Language } from './i18n';
 import { providers, providerNames } from '../../shared/providers';
 import type { Provider } from '../../shared/providers';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import {
-  Activity, ChartNoAxesCombined, CircleAlert, Clock3, HeartPulse, ListOrdered, LoaderCircle, RefreshCw, Route, Sparkles, Timer,
-} from 'lucide-react';
+import { CircleAlert, Clock3, LoaderCircle, RefreshCw } from 'lucide-react';
 import type { Detail, Lap } from './api';
 import { errorLabel } from './api';
-import { StatePanel } from './components';
+import { Reading, StatePanel } from './components';
 import { ChartFrame } from './ChartFrame';
 import type { ChartSeek } from './ChartFrame';
 import { EffortTiles } from './EffortTiles';
 import { WorkoutRoute } from './WorkoutRoute';
-import { distance, duration, missing, numeric, observationText, pace } from './format';
+import { distance, duration, missing, numeric, observationText, pace, splitUnit } from './format';
 import type { DateLabels } from './format';
 import { zoneLimits } from './route-position';
 
@@ -45,12 +43,6 @@ const lapColumns = [
   { label: 'Zejścia', value: (lap: Lap, language: Language) => climb('\u2212', lap.descentM, language), climb: true },
 ];
 
-// Phones and tablets show the unit once in the column header instead of in every cell.
-function splitUnit(text: string) {
-  const at = text.lastIndexOf('\u00a0');
-  return at < 0 ? [text, ''] : [text.slice(0, at), text.slice(at + 1)];
-}
-
 function Laps({ laps }: { laps: Lap[] }) {
   const { language, t } = useLanguage();
   if (!laps.length) return null;
@@ -60,12 +52,13 @@ function Laps({ laps }: { laps: Lap[] }) {
   return (
     <section className="panel" aria-labelledby="lap-heading">
       <div className="panel__header">
-        <h2 id="lap-heading"><ListOrdered size={20} aria-hidden="true" />{t("Okrążenia")}</h2>
+        <h2 id="lap-heading">{t("Okrążenia")}</h2>
         <span className="muted">{laps.length}</span>
       </div>
       <div className="laps-scroll" tabIndex={0} role="region" aria-label={t("Tabela okrążeń")}>
         <table className="laps-table">
           <thead><tr><th scope="col">{t("Okrążenie")}</th>{columns.map((column) => (
+            // Phones and tablets show the unit once in the column header instead of in every cell.
             <th scope="col" key={column.label}>{t(column.label).replace('Podejścia', 'Podej\u00adścia')}<small className="laps-head-unit">
               {laps.map((lap) => splitUnit(column.value(lap, language))[1]).find(Boolean)}
             </small></th>
@@ -143,7 +136,7 @@ function WorkoutVisuals({ workout }: { workout: Detail }) {
   return <>
     <WorkoutRoute id={workout.id} analysisVersion={workout.analysisVersion} chartCursor={chartCursor} seekChart={seekChart} zones={zones} />
     <section className="panel" aria-labelledby="chart-heading">
-      <div className="panel__header"><h2 id="chart-heading"><ChartNoAxesCombined size={21} aria-hidden="true" />{t('Wykresy')}</h2></div>
+      <div className="panel__header"><h2 id="chart-heading">{t('Wykresy')}</h2></div>
       {workout.chart ? <ChartFrame title={t('Interaktywne wykresy treningu')} src={chartUrl} onCursor={moveCursor} seek={seekChart} /> :
         <div className="panel__body"><p className="muted">{t('W danych tej aktywności brakuje pomiarów do wyświetlenia wykresów.')}</p></div>}
     </section>
@@ -156,10 +149,10 @@ export function WorkoutDetail({ workout, dates, retry, ...interpretationActions 
   const { language, t } = useLanguage();
   const metrics = workout.metrics;
   const cards = [
-    { label: 'Dystans', value: distance(workout.distanceM, language), Icon: Route },
-    { label: 'Czas aktywny', value: duration(workout.activeSeconds), Icon: Clock3 },
-    { label: 'Średnie tętno', value: numeric(workout.avgHr, t('ud./min'), true, language), Icon: HeartPulse },
-    { label: 'Średnie tempo', value: pace(metrics.paceSecondsPerKm), Icon: Timer },
+    { label: 'Dystans', value: distance(workout.distanceM, language) },
+    { label: 'Czas aktywny', value: duration(workout.activeSeconds) },
+    { label: 'Średnie tętno', value: numeric(workout.avgHr, t('ud./min'), true, language) },
+    { label: 'Średnie tempo', value: pace(metrics.paceSecondsPerKm) },
   ];
   const readings = detailMetrics.map(({ key, label, unit, whole, format }) => ({
     label, value: format ? format(metrics[key]) : numeric(metrics[key], t(unit ?? ''), whole, language),
@@ -174,10 +167,10 @@ export function WorkoutDetail({ workout, dates, retry, ...interpretationActions 
   return (
     <>
       <dl className="metric-cards" aria-label={t("Podstawowe metryki")}>
-        {cards.map(({ label, value, Icon }) => (
+        {cards.map(({ label, value }) => (
           <div className="metric-card" key={label}>
-            <dt><Icon size={18} aria-hidden="true" />{t(label)}</dt>
-            <dd>{value}</dd>
+            <dt>{t(label)}</dt>
+            <dd><Reading text={value} /></dd>
           </div>
         ))}
       </dl>
@@ -200,10 +193,10 @@ export function WorkoutDetail({ workout, dates, retry, ...interpretationActions 
       {hasAnalysis && <>
         <WorkoutVisuals key={JSON.stringify([workout.id, workout.analysisVersion, workout.deviceModel, language])} workout={workout} />
         {(available.length > 0 || workout.observations.length > 0) && <section className="panel" aria-labelledby="metrics-heading">
-          <div className="panel__header"><h2 id="metrics-heading"><Activity size={21} aria-hidden="true" />{t("Pomiary i obserwacje")}</h2></div>
+          <div className="panel__header"><h2 id="metrics-heading">{t("Pomiary i obserwacje")}</h2></div>
           <div className="panel__body">
             {available.length > 0 && <dl className="reading-grid">{available.map(({ label, value }) => (
-              <div key={label}><dt>{t(label)}</dt><dd>{value}</dd></div>
+              <div key={label}><dt>{t(label)}</dt><dd><Reading text={value} /></dd></div>
             ))}</dl>}
             {workout.observations.length > 0 && <ul className="observations">{workout.observations.map((line, index) => (
               <li key={index}>{observationText(line, language)}</li>
@@ -213,7 +206,7 @@ export function WorkoutDetail({ workout, dates, retry, ...interpretationActions 
         <Laps laps={workout.laps} />
         <section className="panel interpretation" aria-labelledby="interpretation-heading">
           <div className="panel__header">
-            <h2 id="interpretation-heading"><Sparkles size={20} aria-hidden="true" />{t('Interpretacja')}</h2>
+            <h2 id="interpretation-heading">{t('Interpretacja')}</h2>
           </div>
           <div className="panel__body interpretation__providers">
             {providers.map((provider) => <ProviderInterpretation key={provider} provider={provider}

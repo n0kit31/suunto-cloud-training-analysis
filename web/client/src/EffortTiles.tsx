@@ -1,5 +1,4 @@
 import React from 'react';
-import { BatteryMedium, Flame, Gauge } from 'lucide-react';
 import type { Measurements } from './api';
 import { missing, numeric } from './format';
 import { useLanguage } from './i18n';
@@ -44,28 +43,28 @@ export function EffortTiles({ metrics, avgHr }: { metrics: Measurements; avgHr: 
 
   return <dl className="metric-cards effort-tiles" aria-label={t('Efekt treningowy, energia i próg mleczanowy')}>
     {hasEffect && <div className="metric-card">
-      <dt><Flame size={18} aria-hidden="true" />{t('Efekt treningowy (PTE)')}</dt>
+      <dt>{t('Efekt treningowy (PTE)')}</dt>
       <dd>{numbers.format(pte)} <small>{t(effects[Math.min(5, Math.max(1, Math.floor(pte))) - 1])}</small></dd>
       <dd className="effort-tiles__details">{t('szczytowy efekt treningowy w skali do {top}', { top: numbers.format(5) })}</dd>
       <ZoneGauge zones={effectZones} value={pte} />
     </div>}
     {hasEnergy && <div className="metric-card">
-      <dt><BatteryMedium size={18} aria-hidden="true" />EnergySense</dt>
+      <dt>EnergySense</dt>
       <dd>{numeric(energy, '', true, language)}% <small>{t('energii na koniec')}</small></dd>
       <dd className="effort-tiles__details">
         {[lowest !== missing && t('najniżej {percent}%', { percent: lowest }),
-          range !== missing && t('starczyłoby jeszcze na ok. {distance}', { distance: range })].filter(Boolean).join(' · ')}
+          range !== missing && t('starczyłoby jeszcze na ok. {distance}', { distance: range })].filter(Boolean).join(', ')}
       </dd>
       <Battery percent={energy} tone={energy > 50 ? 'good' : energy > 20 ? 'low' : 'empty'} />
     </div>}
     {hasThreshold && <div className="metric-card">
-      <dt><Gauge size={18} aria-hidden="true" />{t('Próg mleczanowy')}</dt>
+      <dt>{t('Próg mleczanowy')}</dt>
       <dd>{peak === 100 ? '100%' : `${Math.abs(peak - 100)}%`} <small>
         {t(peak > 100 ? 'powyżej progu' : peak < 100 ? 'poniżej progu' : 'osiągnięty próg')}
       </small></dd>
       <dd className="effort-tiles__details">
         {[t('maks. {hr}', { hr: beats(maxHr) }), t('próg {hr}', { hr: beats(thresholdHr) }),
-          avgHr !== null && t('średnio {percent}% progu', { percent: Math.round(avgHr / thresholdHr * 100) })].filter(Boolean).join(' · ')}
+          avgHr !== null && t('średnio {percent}% progu', { percent: Math.round(avgHr / thresholdHr * 100) })].filter(Boolean).join(', ')}
       </dd>
       <ZoneGauge zones={thresholdZones} value={peak} />
     </div>}

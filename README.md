@@ -30,8 +30,9 @@ Open `http://127.0.0.1:3000`.
 - **Import FIT** works offline. Filter the library by sport or date and open
   activities to see metrics, laps, charts, and the watch model when available.
 - **Kilometres** above the activity list stacks weekly or monthly distance by
-  sport. Click a sport in the legend to hide or show it; the date filter sets
-  the range.
+  sport. Click a sport in the legend to show only that sport, and another to
+  add it; with none picked the chart shows them all. The date filter sets the
+  range.
 - **GPS routes** appear above the charts. Move the chart cursor to see the
   corresponding point on the route. The OpenStreetMap basemap uses an internet
   connection and the route is drawn from the local FIT.
@@ -49,16 +50,18 @@ share private Suunto authorization. [Setup, storage, and AI settings](docs/web.m
 
 ### Web app screenshots
 
-The screenshots use synthetic FIT workouts and routes. Map data ©
+The screenshots use synthetic FIT workouts, routes, and watch estimates. Map data ©
 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
-![Activity list with color-coded sport icons and filters](docs/screenshots/activity-list.png)
-
-![Trail running workout with the GPS route and start and finish markers](docs/screenshots/workout-overview.png)
+![Activity list with the weekly Kilometres chart stacked by sport, color-coded sport icons, and filters](docs/screenshots/activity-list.png)
 
 | Chart cursor on the route | App settings |
 | --- | --- |
-| ![Blue route position synchronized with the heart-rate chart](docs/screenshots/workout-route-cursor.png) | ![Suunto, OpenAI, and Claude settings](docs/screenshots/app-settings.png) |
+| ![Blue route position synchronized with the pinned cursor of the heart-rate chart](docs/screenshots/workout-route-cursor.png) | ![Suunto, OpenAI, and Claude settings](docs/screenshots/app-settings.png) |
+
+The whole page of a trail running workout:
+
+![Trail running workout: readings, training effect, EnergySense and lactate threshold tiles, the GPS route colored by heart-rate zone with start and finish markers, nine chart panels, measurements, and laps](docs/screenshots/workout-overview.png)
 
 ## CLI
 

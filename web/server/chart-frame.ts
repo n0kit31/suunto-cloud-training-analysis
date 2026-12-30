@@ -4,6 +4,15 @@ const compactStyle = readFileSync(new URL('./chart-compact.css', import.meta.url
 const compactScript = readFileSync(new URL('./chart-compact.js', import.meta.url), 'utf8');
 const darkStyle = readFileSync(new URL('./chart-dark.css', import.meta.url), 'utf8');
 const head = '<head>';
+// The chart lies flush in its panel of the page: no second background, frame or shadow around it.
+// These rules follow the styles of the chart, which they change.
+const flushStyle = `:root { background: #ffffff; }
+main { max-width: none; padding: 0; }
+.chart-sheet { border: 0; border-radius: 0; }
+.inspector { padding-inline: 20px; box-shadow: none; }
+button, .zoom-controls select { border-radius: 8px; }
+.zoom-controls select { padding: 7px 8px; background: white; border: 1px solid #bac5cf; }
+`;
 const embedAssets = `<style>main > .help { display: none; } .chart-sheet > svg { touch-action: pan-y; -webkit-touch-callout: none; }</style><script>
 (() => {
   if (window.parent === window) return;
@@ -98,10 +107,30 @@ function dropFootnotes(html: string) {
     (_original, start, height, box) => `${start}${Number(height) - footnoteRoom}${box}${Number(height) - footnoteRoom}"`);
 }
 
+// The workout page leaves out the captions that explain the axes and the colors. Their nodes stay, emptied:
+// the phone layout finds the notes of a history chart through its centered caption.
+const axisCaption = /(>)(?:Time axis: active workout time|Workout panels: active time · Recovery panels: local wake date)(?: · b(lue bands: [^<]*))?(<)/;
+const captions = [
+  'Feeling colors: 4–5 green, 3 yellow, 1–2 red; missing ratings stay gray.',
+  'History colors: green = within reference; yellow = outside; red = large deviation. Feeling: 4–5 green, 3 yellow, 1–2 red.',
+  'Calculated reference: central 80% of the preceding 60 days; selected night excluded. Not the Suunto normal range.',
+  'Insufficient history for a reference. The 7-day average requires at least 3 nights.',
+  'Wake date · workout local time',
+  'After-workout values are separate; they do not enter the pre-workout average or reference. Missing nights remain gaps.',
+  'Wake date · labels: sleep h:mm · quality /100',
+];
+
+// Takes the stored English chart, before its labels are translated.
+export function dropCaptions(html: string) {
+  html = html.replace(axisCaption, (_original, start, bands, end) => `${start}${bands ? `B${bands}` : ''}${end}`);
+  for (const caption of captions) html = html.replace(`>${caption}<`, '><');
+  return html;
+}
+
 export function embedChart(html: string, { compact = false, dark = false } = {}) {
-  const styles = (compact ? compactStyle : '') + (dark ? darkStyle : '');
+  const styles = flushStyle + (compact ? compactStyle : '') + (dark ? darkStyle : '');
   html = dropFootnotes(html);
   return (compact ? addCompactScript(html) : html)
     .replace(head, () => head + embedAssets)
-    .replace('</head>', (end) => styles ? `<style>${styles}</style>${end}` : end);
+    .replace('</head>', (end) => `<style>${styles}</style>${end}`);
 }
