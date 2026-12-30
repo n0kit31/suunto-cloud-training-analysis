@@ -4,6 +4,18 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+### Security
+
+- Update the transitive `minimatch` dependency of the web app from 11.0.9 to
+  11.0.31, which fixes two published vulnerabilities: excessive CPU use while
+  compiling a pattern (GHSA-p9q2-3w37-w9wr) and a cache weighting bypass
+  (GHSA-3924-r96c-gp9w).
+
+### Added
+
+- `SECURITY.md` says which versions get security fixes and how to report a
+  vulnerability privately.
+
 ## [1.18.0] - 2026-12-30
 
 ### Changed
