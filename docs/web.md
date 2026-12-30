@@ -47,19 +47,23 @@ A workout without Suunto zones, such as an imported FIT file, keeps the
 single-color route.
 
 Workouts recorded with watch software 2.59 or later can show two tiles with watch estimates.
-**EnergySense** (a Suunto beta, on some runs only) is a battery with the energy left
-at the end. **Lactate threshold** places the maximum heart rate on a color gauge
-relative to the threshold heart rate estimated by the watch. Its five zones start at
-65, 80, 89, 95 and 100% of the threshold, so red means above it.
+**EnergySense** (a Suunto beta) is a battery with the energy left at the end.
+On the Race 3S, Race 2 and Vertical 2 Suunto currently offers it for
+[road and track running only](https://www.suunto.com/sports/News-Articles-container-page/what-is-energysense/),
+so a trail run has no such tile. **Lactate threshold** places the maximum heart
+rate on a color gauge relative to the threshold heart rate estimated by the
+watch. Its five zones start at 65, 80, 89, 95 and 100% of the threshold, so red
+means above it.
 
 **Training effect (PTE)** shows the peak training effect from Suunto on the same
 kind of gauge, from 0 to 5: each whole number starts the next level, from a minor
 effect at 1 to over-reaching at 5.0.
 
-On screens up to 900 px wide the charts are laid out for the screen width,
-and the lap table shows units in its header. Tap a chart, drag a finger
-sideways over it or use the time slider to read all panels; choose a lap to
-zoom. The SVG download always keeps the full-size chart.
+On screens narrower than 1224 px the charts are laid out for the screen width,
+so their text keeps its size. Up to 900 px the lap table shows units in its
+header. Tap a chart, drag a finger sideways over it or use the time slider to
+read all panels; choose a lap to zoom. The SVG download always keeps the
+full-size chart.
 
 ## Connect Suunto
 

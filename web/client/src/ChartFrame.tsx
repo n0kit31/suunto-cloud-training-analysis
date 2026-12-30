@@ -2,8 +2,8 @@ import React, { useLayoutEffect, useRef, useState, useSyncExternalStore } from '
 import type { RefObject } from 'react';
 import { useTheme } from './theme';
 
-// The same breakpoint as the tablet rules in styles.css.
-const compactScreen = window.matchMedia('(max-width: 900px)');
+// Below 1224 px the page is narrower than its full 1160 px, and the 1200-unit drawing would shrink its text with it.
+const compactScreen = window.matchMedia('(max-width: 1223px)');
 
 function watchScreen(notify: () => void) {
   compactScreen.addEventListener('change', notify);

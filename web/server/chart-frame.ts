@@ -6,13 +6,15 @@ const darkStyle = readFileSync(new URL('./chart-dark.css', import.meta.url), 'ut
 const head = '<head>';
 // The chart lies flush in its panel of the page: no second background, frame or shadow around it.
 // These rules follow the styles of the chart, which they change.
-const flushStyle = `:root { background: #ffffff; }
+// Stored charts carry the styles of the day they were made, so what every chart needs is set here too.
+const flushStyle = `:root { background: #ffffff; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 main { max-width: none; padding: 0; }
 .chart-sheet { border: 0; border-radius: 0; }
 .inspector { padding-inline: 20px; box-shadow: none; }
 button, .zoom-controls select { border-radius: 8px; }
 .zoom-controls select { padding: 7px 8px; background: white; border: 1px solid #bac5cf; }
-@media (pointer: coarse) { button, .zoom-controls select { min-height: 44px; } .timeline input { height: 44px; } }
+/* iOS zooms the page in on a focused field with text under 16 px. */
+@media (pointer: coarse) { button, .zoom-controls select { min-height: 44px; } .zoom-controls select { font-size: 1rem; } .timeline input { height: 44px; } }
 [data-caption] { display: none; }
 [data-embed] { display: inline; }
 `;

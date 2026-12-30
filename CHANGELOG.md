@@ -4,6 +4,25 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+### Changed
+
+- Workout charts are laid out for the screen width below 1224 px instead of
+  900 px, so chart text no longer shrinks on small laptops and tablets.
+- Headings use one bold weight, so they look the same on systems whose font has
+  no in-between weights. Text sizes in the app come from one scale, and text
+  around the charts follows the font size set in the browser.
+- The documentation says that Suunto currently offers EnergySense for road and
+  track running only. The workout screenshot shows a run instead of a trail run.
+
+### Fixed
+
+- iPhone no longer zooms the page in after a tap on a filter, page number,
+  setting or lap choice.
+- The lap table header on a phone grows with the screen, up to 12 px from
+  415 px of width, instead of staying at 10.4 px.
+- Text keeps its size on an iPhone turned sideways, and Firefox on macOS draws
+  it as thin as Safari and Chrome do.
+
 ## [1.17.0] - 2026-12-30
 
 ### Changed

@@ -61,7 +61,7 @@ The screenshots use synthetic FIT workouts, routes, and watch estimates. Map dat
 
 The whole page of a trail running workout:
 
-![Trail running workout: readings, training effect, EnergySense and lactate threshold tiles, the GPS route colored by heart-rate zone with start and finish markers, nine chart panels, measurements, and laps](docs/screenshots/workout-overview.png)
+![Running workout: readings, training effect, EnergySense and lactate threshold tiles, the GPS route colored by heart-rate zone with start and finish markers, nine chart panels, measurements, and laps](docs/screenshots/workout-overview.png)
 
 ## CLI
 
