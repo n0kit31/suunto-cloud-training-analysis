@@ -4,6 +4,27 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-12-30
+
+### Changed
+
+- Workout charts are laid out for the screen width below 1224 px instead of
+  900 px, so chart text no longer shrinks on small laptops and tablets.
+- Headings use one bold weight, so they look the same on systems whose font has
+  no in-between weights. Text sizes in the app come from one scale, and text
+  around the charts follows the font size set in the browser.
+- The documentation says that Suunto currently offers EnergySense for road and
+  track running only. The workout screenshot shows a run instead of a trail run.
+
+### Fixed
+
+- iPhone no longer zooms the page in after a tap on a filter, page number,
+  setting or lap choice.
+- The lap table header on a phone grows with the screen, up to 12 px from
+  415 px of width, instead of staying at 10.4 px.
+- Text keeps its size on an iPhone turned sideways, and Firefox on macOS draws
+  it as thin as Safari and Chrome do.
+
 ## [1.17.0] - 2026-12-30
 
 ### Changed
@@ -380,7 +401,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.17.0...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.18.0...develop
+[1.18.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.17.0...v1.18.0
 [1.17.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.16.0...v1.17.0
 [1.16.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.15.0...v1.16.0
 [1.15.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.14.0...v1.15.0
