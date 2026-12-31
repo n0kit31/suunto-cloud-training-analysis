@@ -4,6 +4,16 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.19.1] - 2026-12-31
+
+### Security
+
+- Update the transitive `glob` dependency of the web app from 14.0.6 to 15.0.20,
+  which fixes four published vulnerabilities in how it skips ignored files
+  (GHSA-hp5p-9wvv-f553, GHSA-c2rc-mfgr-7g6v, GHSA-ph72-6qx5-m2gq and
+  GHSA-w4g8-mp59-hhc3). The app does not call the affected code. `glob` 15 is
+  set as an override, because `@fastify/static` still asks for version 14.
+
 ## [1.19.0] - 2026-12-31
 
 ### Added
@@ -467,7 +477,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.19.0...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.19.1...develop
+[1.19.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.19.0...v1.19.1
 [1.19.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.18.1...v1.19.0
 [1.18.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.18.0...v1.18.1
 [1.18.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.17.0...v1.18.0
