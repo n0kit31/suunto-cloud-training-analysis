@@ -233,8 +233,9 @@ provider each time you open the settings, so new models appear without an app
 update. The app never switches models on its own: a newer model can cost more and
 write differently. When the provider withdraws the chosen model or the key loses
 access to it, the settings say so and you choose another one. The list leaves out
-models that do not write text or do not accept low reasoning effort. OpenAI names
-only the models, so this is judged by the name.
+models that do not write text or do not accept low reasoning effort, and OpenAI
+models set up for clinical or legal questions. OpenAI names only the models, so
+this is judged by the name. A model that is already chosen stays on the list.
 
 For file-based OpenAI configuration, mount an existing private key file outside
 the checkout with the Compose override. That file takes precedence over the key
