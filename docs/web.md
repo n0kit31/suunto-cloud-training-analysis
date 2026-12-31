@@ -68,11 +68,13 @@ full-size chart.
 ## Connect Suunto
 
 An approved Suunto API application and valid Developer API subscription are
-needed for cloud synchronization. Open **App settings → Suunto** in the app's
-header and save the client ID, client secret, and subscription key from
+needed for cloud synchronization. Open **App settings** in the app's header and
+set the [password that encrypts the saved keys](#password-for-the-saved-keys).
+Then choose **Suunto** and save the client ID, client secret, and subscription key from
 [Suunto API Zone](https://apizone.suunto.com/profile). The app shows whether a
 secret or key has been saved and leaves that value in place if you submit its
-field empty. Register the callback `http://127.0.0.1:8765/callback` with Suunto
+field empty. After you sign in, a green frame with a check mark means Suunto
+accepts the saved data. Register the callback `http://127.0.0.1:8765/callback` with Suunto
 when configuring a new installation.
 
 Authorize your Suunto account once from the project directory. Use the same
@@ -83,7 +85,8 @@ docker compose run --rm --no-deps -p 127.0.0.1:8765:8765 \
   -e SUUNTO_OAUTH_BIND_HOST=0.0.0.0 --entrypoint node worker suunto_cloud/cli.mjs oauth
 ```
 
-Follow the displayed authorization link in your browser. The worker starts the
+Enter the password from the app settings when the command asks for it, then
+follow the displayed authorization link in your browser. The worker starts the
 initial 30-day import once authorization is available. An initial import that
 stopped on an authorization error resumes after you update the credentials or
 sign in again. Use **Fetch new activities** for subsequent syncs. The button
@@ -124,10 +127,91 @@ or a recognized product identifier.
   switching. The activity library is stored in the separate `web-data` volume.
 - `docker compose stop` or `docker compose down` preserves Docker volumes.
   `docker compose down -v` deletes the project's volumes and stored workouts.
+- This version changes the database format, and an older version of the app
+  cannot open a library it has upgraded. Stop the services and copy the volume
+  before upgrading. The volume name is `suunto-cloud_web-data`, which is the
+  Compose project name followed by `_web-data`:
+
+  ```sh
+  docker compose stop
+  mkdir -p "$HOME/suunto-web-data-backup"
+  docker run --rm --user "$(id -u):$(id -g)" -v suunto-cloud_web-data:/data:ro \
+    -v "$HOME/suunto-web-data-backup:/backup" node:24-bookworm-slim cp -a /data/. /backup/
+  ```
 - The list uses indexed, paginated SQLite queries. Details and charts use
   precomputed results, and import tasks run in the worker. SQLite also stores
   the durable queue. A shared cache like Redis would be worth evaluating if
   profiling a larger deployment shows database reads are a bottleneck.
+
+## Password for the saved keys
+
+The client secret, subscription key, Suunto tokens, and OpenAI and Claude keys
+are encrypted with a password you choose in **App settings**. The app does not
+save a new key before the password is set. Keys saved by an earlier version stay
+readable in plain text until then; setting the password encrypts them.
+
+- Use at least 12 characters. The app does not store the password and cannot
+  recover it.
+- Changing the password does not lock out someone who has both an old copy of the
+  auth directory and the old password. In that case restart the worker with
+  `docker compose restart worker` and use **I forgot the password**, which is
+  offered while the keys are locked. It starts with a new encryption key. Then
+  generate new keys with the providers.
+- The password is needed after every restart of the worker. Until you enter it,
+  Suunto syncs, interpretations and assessments wait in the queue, and race
+  details cannot be read from a link. The library, races, charts and FIT imports
+  work without it.
+- CLI commands that use the saved keys ask for the same password. See
+  [credentials in Docker](docker.md#data-and-credentials).
+- **I forgot the password** removes the saved keys and Suunto tokens so that you can
+  set a new password. Workouts, races and interpretations stay. Enter the keys
+  again and repeat the Suunto authorization.
+- Encryption protects the files, for example in a backup, a copied disk or
+  another account on the computer. While the app is unlocked, the worker keeps
+  the encryption key in memory, so anyone who controls Docker or has
+  administrator access to the computer can still reach the saved keys.
+- The app has no user accounts, and whoever can open an unlocked app can use it.
+  It answers only at a `localhost` address. To reach it on another computer, use an
+  SSH tunnel, which also encrypts the password on its way.
+- Older plain-text copies, such as backups, are not changed. Generate new keys
+  with the providers if such a copy may have been read.
+
+The worker derives a key from the password with scrypt and uses AES-256-GCM.
+`vault.json` in the auth directory holds the encrypted data key; keep it with the
+other files when you copy that directory. An older version of the app cannot
+read encrypted keys.
+
+## Planned races
+
+The overview shows the nearest race in a frame, with an icon for a road, trail or
+mountain race. Choose **All races** or **Plan a race** there to open the races
+page at `/races`, which lists upcoming and past races.
+
+Add a race with its name, date, distance and terrain: road, trail or mountain.
+Ascent, one goal time, a main-race flag, a comment, a link to the race page and
+an earlier run from the library are optional. A race without a goal or a
+reference works the same way.
+
+The countdown counts calendar days from today in the library's time zone, set
+by `SUUNTO_TIMEZONE`.
+
+To fill the form from the race page, enter a full link and choose **Fetch
+details from the link**. Claude or OpenAI reads the page, which needs a saved key
+for that provider. The result only pre-fills the form. Check every field before
+you save: a page may describe an earlier edition, so its date can differ from the
+race you plan. Pages that need JavaScript or a login may not be readable; then
+enter the details yourself.
+
+After the race, the app links the recorded run on its own: a run on the same day
+with a similar distance. The race then counts as past, also on the race day. To
+correct it, choose a run from that day or the days
+next to it, or choose none. Your choice is kept until you change the race date.
+The result is compared with the goal by
+elapsed time, from start to finish with pauses, as a race is timed. A recording
+without that timing uses active time.
+
+An earlier run from the library can be set as a reference to compare with. A
+missing reference, or older history, never blocks anything.
 
 ## Optional AI interpretation
 
@@ -136,26 +220,73 @@ selected provider and click **Save**. Scope a Claude key to one workspace when
 you create it. [OpenAI API keys](https://platform.openai.com/api-keys),
 [Claude API keys](https://platform.claude.com/settings/keys).
 
-The worker stores each key in its private auth directory with mode `0600`.
-The interface shows whether a key is saved and lets you remove it from the app.
+The worker stores each key encrypted in its private auth directory, with mode
+`0600`. The interface shows whether a key is saved and lets you remove it from the app.
+When you save a key or open its settings, the worker asks that provider for its
+list of models. A green frame with a check mark means the provider accepts the
+key. This request generates no text and sends no workout data. It does not check
+your credit balance. A restricted OpenAI key may work without being confirmed,
+because it needs permission to read models.
+
+Choose a **Model** below the key and click **Save**. The list comes from the
+provider each time you open the settings, so new models appear without an app
+update. The app never switches models on its own: a newer model can cost more and
+write differently. When the provider withdraws the chosen model or the key loses
+access to it, the settings say so and you choose another one. The list leaves out
+models that do not write text or do not accept low reasoning effort. OpenAI names
+only the models, so this is judged by the name.
 
 For file-based OpenAI configuration, mount an existing private key file outside
 the checkout with the Compose override. That file takes precedence over the key
-saved in the UI.
+saved in the UI. The app only reads it and does not encrypt it. Set its model with
+`SUUNTO_WEB_OPENAI_MODEL` instead of the app settings.
 
 ```sh
 export SUUNTO_WEB_OPENAI_KEY_PATH="$HOME/.config/suunto-web/openai-api-key"
 docker compose -f compose.yaml -f compose.ai.yaml up -d --build
 ```
 
+With a key for only one provider, the other one is hidden on workout and race
+pages, unless it has a saved text. Without any key, both are shown.
+
 In a completed workout, click **Interpret activity** under the provider you
 want to use. The worker sends selected numeric measurements, laps, and local
 summaries of up to 365 days of earlier analyzed workouts in the same sport.
 The summaries show typical effort, similar sessions, and the twelve weeks
-before the selected activity. Relative effort uses available hrTSS and a
+before the selected activity. A request holds at most the first 100 laps.
+Relative effort uses available hrTSS and a
 separate device recovery estimate when present. Actual post-workout fatigue
 and readiness are outside these measurements.
 
+The request also lists the workouts of all sports from the 14 days before the
+selected activity, each with its sport, distance, active time, ascent, average
+heart rate, hrTSS, and how many calendar days earlier it was. An effort recorded
+twice is sent once. The request also says how many days
+ago the selected activity was. Earlier interpretations are not sent.
+
+When planned races exist, an interpretation also receives the nearest upcoming
+race and the nearest main race, with the days left from today, and the race this
+workout is the result of. The difference from the goal is included only when the
+recording covers at least 95 percent of the race distance. A workout from more
+than 28 days ago gets no upcoming races.
+
+On a race page, **Assess preparation** asks the provider for an assessment and
+tips for a race that is still ahead. The request summarizes the last 12 weeks
+per group: running, cycling, walking and hiking, and strength. It also sends
+single runs from the last 365 days, such as the longest and the fastest, with
+their distance, time, ascent, average heart rate and how many days ago they
+were. When an earlier run is set as a reference, the request includes that run
+and the same summaries of the 12 weeks before it. It does not return a
+day-by-day plan. After you change the race, a saved assessment is marked as
+written before the change.
+
+Race requests send each race's name, comment, goal time, distance, ascent,
+terrain, main flag, and the number of days left from today. The race date and
+link are not sent in these requests. Comments are free text, so any private
+details written in a comment are sent too. The link is sent to the chosen
+provider only when you ask to read the race page, and the provider opens that
+page.
+
 Each provider's result is saved separately. Use **Generate again** to
-include newly imported history in a saved interpretation. FIT files, GPS,
-workout dates, account details, and authorization data stay local.
+include newly imported history in a saved interpretation. Workout dates, FIT
+files, GPS, account details, and authorization data stay local.

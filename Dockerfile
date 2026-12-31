@@ -10,7 +10,7 @@ RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 FROM node:24-bookworm-slim AS runtime
 
 LABEL org.opencontainers.image.title="Suunto Cloud Training Analysis" \
-      org.opencontainers.image.version="1.18.1" \
+      org.opencontainers.image.version="1.19.0" \
       org.opencontainers.image.licenses="GPL-3.0-or-later"
 
 COPY --from=node-dependencies /usr/local/LICENSE /usr/local/share/doc/node/LICENSE
@@ -42,6 +42,7 @@ COPY web/client ./client
 COPY web/server ./server
 COPY web/shared ./shared
 COPY suunto_cloud/reporting/axes.* /build/suunto_cloud/reporting/
+COPY suunto_cloud/storage/vault.d.mts /build/suunto_cloud/storage/
 RUN chmod -R a+rX package.json server shared \
     && npm run check && npm run build \
     && npm prune --omit=dev --ignore-scripts --no-audit --no-fund

@@ -1,12 +1,13 @@
 import { useLanguage } from './i18n';
 import type { Language } from './i18n';
-import { providers, providerNames } from '../../shared/providers';
+import { shownProviders } from '../../shared/providers';
 import type { Provider } from '../../shared/providers';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { CircleAlert, Clock3, LoaderCircle, RefreshCw } from 'lucide-react';
 import type { Detail, Lap } from './api';
 import { errorLabel } from './api';
 import { Reading, StatePanel } from './components';
+import { ProviderText } from './ProviderText';
 import { ChartFrame } from './ChartFrame';
 import type { ChartSeek } from './ChartFrame';
 import { EffortTiles } from './EffortTiles';
@@ -82,44 +83,25 @@ type InterpretationActions = {
   interpret: (provider: Provider) => void;
 };
 
-function ProviderInterpretation({ provider, workout, dates, interpretationAvailability, openProviderSettings, pending, interpret }:
-  InterpretationActions & { provider: Provider; workout: Detail; dates: DateLabels }) {
-  const { t } = useLanguage();
-  const name = providerNames[provider];
-  const available = interpretationAvailability?.[provider] ?? false;
+function ProviderInterpretation({ provider, named, workout, dates, interpretationAvailability, openProviderSettings, pending, interpret }:
+  InterpretationActions & { provider: Provider; named: boolean; workout: Detail; dates: DateLabels }) {
   const { status, result, error } = workout.interpretations[provider];
-  const loading = status === 'queued' || status === 'running' || pending === `interpret-${provider}`;
-  const failed = status === 'failed';
-
-  return (
-    <section className="interpretation__provider" aria-labelledby={`interpretation-${provider}`}>
-      <div className="interpretation__header">
-        <h3 id={`interpretation-${provider}`}>{name}</h3>
-        {available ? <button
-          type="button" className="button" onClick={() => interpret(provider)}
-          disabled={Boolean(pending) || loading || workout.status !== 'ready'}
-        >
-          {loading && <LoaderCircle className="spinning" size={17} aria-hidden="true" />}
-          {t(loading ? 'Interpretacja w toku…' : failed ? 'Ponów interpretację' :
-            result?.stale ? 'Zaktualizuj interpretację' : result ? 'Wygeneruj ponownie' : 'Zinterpretuj trening')}
-        </button> : <button type="button" className="button" onClick={() => openProviderSettings(provider)}>
-          {t('Ustawienia {provider}', { provider: name })}
-        </button>}
-      </div>
-      {loading && <p className="muted" role="status">{t('Opis pojawi się po zakończeniu zadania.')}</p>}
-      {failed && <p className="text-error" role="alert">{t(errorLabel(error || 'Nie udało się przygotować interpretacji.'))}</p>}
-      {result && <>
-        <p className="interpretation__meta">
-          <time dateTime={new Date(result.createdAt).toISOString()}>{dates.dateTime(result.createdAt)}</time>
-          {result.stale && <span className="interpretation__stale">{t('Poprzednia wersja analizy')}</span>}
-        </p>
-        <p className="interpretation__text">{result.text}</p>
-      </>}
-      <p className="muted interpretation__hint">{t(available
-        ? 'Po kliknięciu do {provider} trafią wybrane metryki i okrążenia oraz zestawienia z maksymalnie 365 dni wcześniejszych treningów w tym samym sporcie. Pliki FIT, GPS, daty treningów i dane konta pozostaną lokalnie.'
-        : 'Dodaj klucz API {provider}, aby generować interpretacje treningów.', { provider: name })}</p>
-    </section>
-  );
+  return <ProviderText provider={provider} named={named} dates={dates} status={status} result={result} error={error}
+    pending={pending === `interpret-${provider}`} action={{
+      available: interpretationAvailability?.[provider] ?? false,
+      disabled: Boolean(pending) || workout.status !== 'ready',
+      run: () => interpret(provider),
+      openSettings: () => openProviderSettings(provider),
+    }} labels={{
+      idle: result?.stale ? 'Zaktualizuj interpretację' : result ? 'Wygeneruj ponownie' : 'Zinterpretuj trening',
+      busy: 'Interpretacja w toku…',
+      retry: 'Ponów interpretację',
+      waiting: 'Opis pojawi się po zakończeniu zadania.',
+      failed: 'Nie udało się przygotować interpretacji.',
+      hint: 'Po kliknięciu do {provider} trafią: wybrane metryki i okrążenia oraz liczba dni od treningu, zestawienia z maksymalnie 365 dni wcześniejszych treningów w tym samym sporcie, lista treningów wszystkich sportów z 14 dni przed tym treningiem (sport, dystans, czas, przewyższenie, średnie tętno, obciążenie i ile dni wcześniej) oraz dane najbliższego, głównego i powiązanego startu: nazwa, komentarz, cel, dystans, przewyższenie, teren, ważność i liczba dni. Pliki FIT, GPS, daty treningów i startów oraz dane konta pozostaną lokalnie.',
+      missingKey: 'Dodaj klucz API {provider}, aby generować interpretacje treningów.',
+      stale: 'Poprzednia wersja analizy',
+    }} />;
 }
 
 function WorkoutVisuals({ workout }: { workout: Detail }) {
@@ -209,8 +191,9 @@ export function WorkoutDetail({ workout, dates, retry, ...interpretationActions 
             <h2 id="interpretation-heading">{t('Interpretacja')}</h2>
           </div>
           <div className="panel__body interpretation__providers">
-            {providers.map((provider) => <ProviderInterpretation key={provider} provider={provider}
-              workout={workout} dates={dates} {...interpretationActions} />)}
+            {shownProviders(interpretationActions.interpretationAvailability, (provider) => Boolean(workout.interpretations[provider].result))
+              .map((provider, _, shown) => <ProviderInterpretation key={provider} provider={provider} named={shown.length > 1}
+                workout={workout} dates={dates} {...interpretationActions} />)}
           </div>
         </section>
       </>}

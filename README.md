@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/n0kit31/suunto-cloud-training-analysis/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/n0kit31/suunto-cloud-training-analysis/actions/workflows/ci.yml)
 [![Test count](docs/badges/tests.svg)](docs/cli.md#tests)
-[![Release 1.18.1](https://img.shields.io/badge/release-1.18.1-blue)](CHANGELOG.md)
+[![Release 1.19.0](https://img.shields.io/badge/release-1.19.0-blue)](CHANGELOG.md)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 [![Node.js: 24](https://img.shields.io/badge/Node.js-24-339933?logo=nodedotjs&logoColor=white)](Dockerfile)
 [![React: 19](https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white)](web/package.json)
@@ -42,7 +42,12 @@ Open `http://127.0.0.1:3000`.
   **Errors** to check the outcome.
 - **OpenAI and Claude** provide optional coaching feedback on request, using
   selected measurements and laps alongside summaries of earlier workouts in
-  the same sport.
+  the same sport, recent workouts of all sports and the details of planned races.
+- **Planned races** track upcoming and past races with a countdown, a goal time
+  and the recorded run compared with the goal. OpenAI or Claude can fill in the
+  race details from a link and assess your preparation.
+- **App settings** hold the Suunto, OpenAI and Claude keys, encrypted with a
+  password you choose. Enter it again after every restart to unlock them.
 - **English and Polish** are available from the language menu.
 
 The activity library is stored in a local Docker volume. The web worker and CLI
@@ -50,16 +55,24 @@ share private Suunto authorization. [Setup, storage, and AI settings](docs/web.m
 
 ### Web app screenshots
 
-The screenshots use synthetic FIT workouts, routes, and watch estimates. Map data ©
+The screenshots use synthetic FIT workouts, routes, races, and watch estimates. Map data ©
 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
-![Activity list with the weekly Kilometres chart stacked by sport, color-coded sport icons, and filters](docs/screenshots/activity-list.png)
+![Activity list with the nearest race and its countdown, the weekly Kilometres chart stacked by sport, color-coded sport icons, and filters](docs/screenshots/activity-list.png)
 
-| Chart cursor on the route | App settings |
+Planned races, with the main one in a red frame:
+
+![Races page with two upcoming races, their countdowns and goals, and a past race with its result compared with the goal](docs/screenshots/races.png)
+
+| Adding a race | Chart cursor on the route |
 | --- | --- |
-| ![Blue route position synchronized with the pinned cursor of the heart-rate chart](docs/screenshots/workout-route-cursor.png) | ![Suunto, OpenAI, and Claude settings](docs/screenshots/app-settings.png) |
+| ![Form of a new race with a link to read the details from, name, date, terrain, distance, ascent, goal time, main race, comment, and reference run](docs/screenshots/race-form.png) | ![Blue route position synchronized with the pinned cursor of the heart-rate chart](docs/screenshots/workout-route-cursor.png) |
 
-The whole page of a trail running workout:
+| Password for the saved keys | App settings |
+| --- | --- |
+| ![Setting the password that encrypts the Suunto, OpenAI, and Claude keys](docs/screenshots/key-password.png) | ![Settings with Suunto, OpenAI, Claude, and Password tabs](docs/screenshots/app-settings.png) |
+
+The whole page of a running workout:
 
 ![Running workout: readings, training effect, EnergySense and lactate threshold tiles, the GPS route colored by heart-rate zone with start and finish markers, nine chart panels, measurements, and laps](docs/screenshots/workout-overview.png)
 

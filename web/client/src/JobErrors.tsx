@@ -26,6 +26,11 @@ export function JobErrors({ dates, revision, onClose, onChange, navigate }: {
     if (panel && !panel.open) panel.showModal();
   }, []);
 
+  function follow(event: MouseEvent<HTMLAnchorElement>) {
+    navigate(event);
+    if (event.defaultPrevented) dialog.current?.close();
+  }
+
   async function dismiss(id: number | 'all') {
     setRemoving(id);
     setNotice(undefined);
@@ -57,16 +62,17 @@ export function JobErrors({ dates, revision, onClose, onChange, navigate }: {
             {errors.map((job) => (
               <li key={job.id}>
                 <div className="job-errors__name">
-                  <h3>{job.kind === 'sync' ? t('Synchronizacja Suunto') : job.kind === 'analyze' ? t('Analiza treningu')
+                  <h3>{job.raceId ? `${t('Ocena przygotowań')} · ${providerNames[job.provider]}`
+                    : job.kind === 'sync' ? t('Synchronizacja Suunto') : job.kind === 'analyze' ? t('Analiza treningu')
                     : `${t('Interpretacja')} · ${providerNames[job.provider]}`}</h3>
                   <time dateTime={new Date(job.scheduledAt).toISOString()}>{dates.dateTime(job.scheduledAt)}</time>
                 </div>
                 <p>{t(errorLabel(job.error || 'Wystąpił błąd. Spróbuj ponownie.'))}</p>
                 <div className="job-errors__actions">
-                  {job.workoutId && <a href={`/workouts/${encodeURIComponent(job.workoutId)}`} onClick={(event) => {
-                    navigate(event);
-                    if (event.defaultPrevented) dialog.current?.close();
-                  }}>{job.sport ? sportLabel(job.sport, language) : t('Szczegóły treningu')}</a>}
+                  {job.workoutId && <a href={`/workouts/${encodeURIComponent(job.workoutId)}`} onClick={follow}>
+                    {job.sport ? sportLabel(job.sport, language) : t('Szczegóły treningu')}</a>}
+                  {job.raceId && <a href={`/races/${encodeURIComponent(job.raceId)}`} onClick={follow}>
+                    {job.raceName || t('Start w zawodach')}</a>}
                   <button type="button" className="button button--quiet" onClick={() => void dismiss(job.id)}
                     disabled={removing !== null}>{t('Usuń błąd')}</button>
                 </div>

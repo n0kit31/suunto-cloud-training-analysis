@@ -2,15 +2,22 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import type { VaultState } from '../../suunto_cloud/storage/vault.mjs';
 import type { Language } from '../shared/language.ts';
 import type { Provider } from '../shared/providers.ts';
-import type { Analysis, CloudIndex, Fields } from './contracts.ts';
-import { dayMilliseconds, trainingHistoryDays } from './training-context.ts';
+import { isRaceOver } from '../shared/races.ts';
+import type { Race, RaceDetail, RaceFields, RaceLookup, RacePage, RaceRun, ResultMode, Terrain } from '../shared/races.ts';
+import type { Analysis, CloudIndex, Fields, PreparationWorkout, RaceAssessmentInput } from './contracts.ts';
+import {
+  daysBetween, distanceTolerance, isRun, localDays, matchResults, raceContext, workoutRaces,
+} from './races.ts';
+import { dayMilliseconds, distinctWorkouts, earlierWorkouts, recentDays, trainingHistoryDays } from './training-context.ts';
 import type { PreviousWorkout } from './training-context.ts';
 
 export const dataDirectory = resolve(process.env.SUUNTO_WEB_DATA || '/data');
 export const uploadDirectory = join(dataDirectory, 'uploads');
 export const artifactDirectory = join(dataDirectory, 'artifacts');
+const referencePreparationDays = 84;
 const idPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 export function isId(value: string) {
@@ -24,6 +31,8 @@ export interface Job {
   id: number;
   kind: Kind;
   workout_id: string | null;
+  race_id: string | null;
+  link: string | null;
   status: JobState;
   cloud: number;
   attempts: number;
@@ -56,6 +65,23 @@ export interface WorkoutRow {
   device_model: string | null;
   analysis_version: number;
 }
+
+type RaceRow = {
+  id: string;
+  name: string;
+  date: string;
+  terrain: Terrain;
+  distance_m: number;
+  ascent_m: number | null;
+  goal_seconds: number | null;
+  main: number;
+  comment: string;
+  url: string;
+  reference_workout_id: string | null;
+  result_mode: ResultMode;
+  result_workout_id: string | null;
+  revision: number;
+};
 
 // Suunto keeps these estimates in the workout record, not in the FIT, so stored workouts need no new analysis.
 function watchEstimates(cloudJson: string | null): Fields {
@@ -149,6 +175,48 @@ const syncJobsSchema = `
   ) STRICT;
 `;
 
+const racesSchema = `
+  CREATE TABLE races (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL CHECK (name <> ''),
+    date TEXT NOT NULL CHECK (date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+    terrain TEXT NOT NULL CHECK (terrain IN ('road', 'trail', 'mountain')),
+    distance_m REAL NOT NULL CHECK (distance_m > 0),
+    ascent_m INTEGER CHECK (ascent_m >= 0),
+    goal_seconds INTEGER CHECK (goal_seconds > 0),
+    main INTEGER NOT NULL CHECK (main IN (0, 1)),
+    comment TEXT NOT NULL,
+    url TEXT NOT NULL,
+    reference_workout_id TEXT REFERENCES workouts(id),
+    result_mode TEXT NOT NULL DEFAULT 'auto' CHECK (result_mode IN ('auto', 'manual', 'none')),
+    result_workout_id TEXT REFERENCES workouts(id),
+    revision INTEGER NOT NULL DEFAULT 1,
+    CHECK ((result_mode = 'manual') = (result_workout_id IS NOT NULL))
+  ) STRICT;
+  CREATE INDEX races_date ON races(date, id);
+  CREATE TABLE race_assessments (
+    race_id TEXT NOT NULL REFERENCES races(id) ON DELETE CASCADE,
+    provider TEXT NOT NULL CHECK (provider IN ('openai', 'claude')),
+    text TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    revision INTEGER NOT NULL,
+    PRIMARY KEY (race_id, provider)
+  ) STRICT;
+  ALTER TABLE jobs ADD COLUMN race_id TEXT REFERENCES races(id) ON DELETE CASCADE;
+  ALTER TABLE jobs ADD COLUMN link TEXT;
+  ALTER TABLE jobs ADD COLUMN result TEXT;
+  DROP INDEX jobs_one_active;
+  CREATE UNIQUE INDEX jobs_one_active
+    ON jobs(kind, coalesce(workout_id, ''), coalesce(race_id, ''), coalesce(link, ''), provider)
+    WHERE status IN ('queued', 'running');
+  CREATE INDEX jobs_race ON jobs(race_id, id DESC) WHERE race_id IS NOT NULL;
+`;
+
+const runColumns = `id, started_at AS startedAt, sport, distance_m AS distanceM,
+  coalesce(json_extract(result_json, '$.metrics.elapsedSeconds'),
+    (json_extract(cloud_json, '$.stopTime') - json_extract(cloud_json, '$.startTime')) / 1000.0, active_seconds) AS elapsedSeconds,
+  json_extract(result_json, '$.metrics.ascentM') AS ascentM`;
+
 export class Store {
   private db: DatabaseSync;
 
@@ -156,6 +224,7 @@ export class Store {
     mkdirSync(directory, { recursive: true, mode: 0o700 });
     this.db = new DatabaseSync(join(directory, 'library.sqlite'), { timeout: 3_000 });
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+    this.db.function('is_run', { deterministic: true }, (sport) => Number(isRun(String(sport))));
     this.transaction(() => {
       const { user_version: version } = this.db.prepare('PRAGMA user_version').get()!;
       if (version === 0) {
@@ -211,7 +280,10 @@ export class Store {
           ALTER TABLE jobs ADD COLUMN history_days INTEGER CHECK (history_days BETWEEN 1 AND 366);
           PRAGMA user_version = 7;
         `);
-      } else if (version !== 7) {
+      }
+      if (typeof version === 'number' && version >= 0 && version < 8) {
+        this.db.exec(racesSchema + 'PRAGMA user_version = 8;');
+      } else if (version !== 8) {
         throw new Error('Unsupported database schema.');
       }
     });
@@ -261,7 +333,9 @@ export class Store {
     `).get() as { scans: number; cloud: number; local: number };
     const authorized = this.setting<boolean | null>('authorized', null);
     const blockedUntil = this.setting('cloudBlockedUntil', 0);
+    const keyProtection = this.setting<VaultState | null>('keyProtection', null);
     const syncPhase = pending.scans + pending.cloud === 0 ? 'idle'
+      : keyProtection === 'locked' ? 'locked'
       : authorized === false && pending.scans === 0 ? 'authorization'
       : blockedUntil > Date.now() ? 'rate-limit'
       : pending.scans > 0 ? 'listing' : 'analyzing';
@@ -270,6 +344,7 @@ export class Store {
       lastSyncResult: this.lastSyncResult(),
       historyDownloaded: this.historyDownloaded(),
       authorized,
+      keyProtection,
       interpretationAvailable: this.interpretationAvailable('openai'),
       interpretationAvailability: {
         openai: this.interpretationAvailable('openai'), claude: this.interpretationAvailable('claude'),
@@ -288,8 +363,9 @@ export class Store {
   jobErrors() {
     return this.db.prepare(`
       SELECT jobs.id, jobs.kind, jobs.provider, jobs.error, jobs.available_at AS scheduledAt,
-        coalesce(workouts.alias_of, workouts.id) AS workoutId, workouts.sport
-      FROM jobs LEFT JOIN workouts ON workouts.id = jobs.workout_id
+        coalesce(workouts.alias_of, workouts.id) AS workoutId, workouts.sport,
+        races.id AS raceId, races.name AS raceName
+      FROM jobs LEFT JOIN workouts ON workouts.id = jobs.workout_id LEFT JOIN races ON races.id = jobs.race_id
       WHERE jobs.status = 'failed' AND jobs.dismissed = 0 ORDER BY jobs.id DESC
     `).all();
   }
@@ -355,6 +431,7 @@ export class Store {
     if (!row) return undefined;
     const analysis = row.result_json ? JSON.parse(row.result_json) as Analysis : null;
     const interpretations = { openai: this.interpretation(row, 'openai'), claude: this.interpretation(row, 'claude') };
+    const race = this.races().find((race) => race.result?.id === row.id);
     return {
       ...workoutSummary(row),
       metrics: { ...analysis?.metrics, ...watchEstimates(row.cloud_json) },
@@ -363,6 +440,7 @@ export class Store {
       chart: Boolean(analysis?.chart && row.artifact_id),
       analysisVersion: row.analysis_version,
       deviceModel: row.device_model || null,
+      race: race ? { id: race.id, name: race.name } : null,
       interpretations,
       interpretation: interpretations.openai.result,
       interpretationStatus: interpretations.openai.status,
@@ -394,32 +472,145 @@ export class Store {
     const saved = this.db.prepare(`
       SELECT text, created_at, analysis_version FROM interpretations WHERE workout_id = ? AND provider = ?
     `).get(workout.id, provider);
-    const lastJob = this.db.prepare(`
-      SELECT status, error FROM jobs
-      WHERE kind = 'interpret' AND workout_id = ? AND provider = ? AND dismissed = 0 ORDER BY id DESC LIMIT 1
-    `).get(workout.id, provider);
     return {
       result: saved ? { text: saved.text, createdAt: saved.created_at, stale: saved.analysis_version !== workout.analysis_version } : null,
-      status: lastJob?.status === 'done' ? 'ready' : lastJob?.status,
-      error: lastJob?.error,
+      ...this.lastRequest('workout_id', workout.id, provider),
     };
   }
 
+  private lastRequest(subject: 'workout_id' | 'race_id', id: string, provider: Provider) {
+    const job = this.db.prepare(`
+      SELECT status, error FROM jobs
+      WHERE kind = 'interpret' AND ${subject} = ? AND provider = ? AND dismissed = 0 ORDER BY id DESC LIMIT 1
+    `).get(id, provider) as { status: JobState; error: string | null } | undefined;
+    return { status: job?.status === 'done' ? 'ready' : job?.status, error: job?.error };
+  }
+
+  private localDays() {
+    return localDays(this.setting<string | undefined>('timeZone', undefined));
+  }
+
+  private raceRun(id: string | null) {
+    return (this.db.prepare(`
+      SELECT ${runColumns} FROM workouts WHERE id = (SELECT coalesce(alias_of, id) FROM workouts WHERE id = ?)
+    `).get(id) ?? null) as RaceRun | null;
+  }
+
+  /** Runs from the day before to the day after, newest first. */
+  runsNear(date: string, day = this.localDays()) {
+    const start = Date.parse(date);
+    const runs = this.db.prepare(`
+      SELECT ${runColumns} FROM workouts
+      WHERE alias_of IS NULL AND started_at >= ? AND started_at < ? AND is_run(sport)
+      ORDER BY started_at DESC, id
+    `).all(start - 2 * dayMilliseconds, start + 3 * dayMilliseconds) as unknown as RaceRun[];
+    return runs.filter((run) => Math.abs(daysBetween(date, day(run.startedAt))) <= 1);
+  }
+
+  similarRuns(distanceM: number) {
+    return this.db.prepare(`
+      SELECT ${runColumns} FROM workouts WHERE alias_of IS NULL AND distance_m BETWEEN ? AND ? AND is_run(sport)
+      ORDER BY started_at DESC, id
+    `).all(distanceM * (1 - distanceTolerance), distanceM * (1 + distanceTolerance)) as unknown as RaceRun[];
+  }
+
+  races(now = Date.now()): Race[] {
+    const day = this.localDays();
+    const today = day(now);
+    const rows = this.db.prepare('SELECT * FROM races ORDER BY date, id').all() as unknown as RaceRow[];
+    const chosen = new Map(rows.map((row) => [row.id, this.raceRun(row.result_workout_id)]));
+    const taken = new Set([...chosen.values()].map((run) => run?.id));
+    const automatic = matchResults(rows.filter((row) => row.result_mode === 'auto' && row.date <= today)
+      .flatMap((row) => this.runsNear(row.date, day).filter((run) => day(run.startedAt) === row.date).map((run) => ({
+        raceId: row.id, run, distance: Math.abs((run.distanceM ?? 0) - row.distance_m),
+      })).filter(({ run, distance }) => !taken.has(run.id) && distance <= row.distance_m * distanceTolerance)));
+    return rows.map((row) => {
+      const reference = this.raceRun(row.reference_workout_id);
+      return {
+        id: row.id, name: row.name, date: row.date, terrain: row.terrain, distanceM: row.distance_m,
+        ascentM: row.ascent_m, goalSeconds: row.goal_seconds, main: row.main === 1, comment: row.comment, url: row.url,
+        referenceWorkoutId: reference?.id ?? null, daysUntil: daysBetween(today, row.date), resultMode: row.result_mode,
+        result: chosen.get(row.id) ?? automatic.get(row.id) ?? null, reference,
+      };
+    });
+  }
+
+  race(id: string, now = Date.now()): RaceDetail | undefined {
+    const race = this.races(now).find((race) => race.id === id);
+    return race && { ...race, assessments: { openai: this.assessment(id, 'openai'), claude: this.assessment(id, 'claude') } };
+  }
+
+  private assessment(raceId: string, provider: Provider) {
+    const saved = this.db.prepare(`
+      SELECT text, created_at AS createdAt, saved.revision <> races.revision AS stale
+      FROM race_assessments AS saved JOIN races ON races.id = race_id WHERE race_id = ? AND provider = ?
+    `).get(raceId, provider) as { text: string; createdAt: number; stale: number } | undefined;
+    return { result: saved ? { ...saved, stale: saved.stale === 1 } : null, ...this.lastRequest('race_id', raceId, provider) };
+  }
+
+  /** Creates a race, or replaces the details of the one with this id. */
+  saveRace(fields: RaceFields, id?: string) {
+    return this.transaction(() => {
+      const reference = this.raceRun(fields.referenceWorkoutId);
+      if (fields.referenceWorkoutId !== null && !(reference && isRun(reference.sport))) return { error: 'run' } as const;
+      const values = [fields.name, fields.date, fields.terrain, fields.distanceM, fields.ascentM, fields.goalSeconds,
+        Number(fields.main), fields.comment, fields.url, reference?.id ?? null];
+      if (id === undefined) {
+        const created = randomUUID();
+        this.db.prepare(`
+          INSERT INTO races(name, date, terrain, distance_m, ascent_m, goal_seconds, main, comment, url,
+            reference_workout_id, id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `).run(...values, created);
+        return { id: created };
+      }
+      // A result chosen for another day belongs to that day.
+      this.db.prepare("UPDATE races SET result_mode = 'auto', result_workout_id = NULL WHERE id = ? AND date <> ?").run(id, fields.date);
+      // The reference is compared by the workout it leads to: merging two records of a run is no change of the race.
+      const { changes } = this.db.prepare(`
+        UPDATE races SET name = ?1, date = ?2, terrain = ?3, distance_m = ?4, ascent_m = ?5, goal_seconds = ?6, main = ?7,
+          comment = ?8, url = ?9, reference_workout_id = ?10, revision = revision + (
+            (name, date, terrain, distance_m, ascent_m, goal_seconds, main, comment, url,
+              (SELECT coalesce(alias_of, id) FROM workouts WHERE id = reference_workout_id))
+              IS NOT (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)) WHERE id = ?11
+      `).run(...values, id);
+      return changes ? { id } : { error: 'missing' } as const;
+    });
+  }
+
+  deleteRace(id: string) {
+    return this.db.prepare('DELETE FROM races WHERE id = ?').run(id).changes === 1;
+  }
+
+  setRaceResult(id: string, mode: ResultMode, workoutId: string | null) {
+    return this.transaction(() => {
+      const run = mode === 'manual' ? this.raceRun(workoutId) : null;
+      if (mode === 'manual' && !(run && isRun(run.sport))) return { error: 'run' } as const;
+      const { changes } = this.db.prepare('UPDATE races SET result_mode = ?, result_workout_id = ? WHERE id = ?')
+        .run(mode, run?.id ?? null, id);
+      return changes ? { id } : { error: 'missing' } as const;
+    });
+  }
+
   private enqueue(kind: Kind, workoutId: string | null, now: number, cloud: boolean, version?: number,
-    language: Language = 'en', provider: Provider = 'openai', options: { includeHistory?: boolean; historyDays?: number } = {}) {
+    language: Language = 'en', provider: Provider = 'openai', options: {
+      includeHistory?: boolean; historyDays?: number; raceId?: string; link?: string;
+    } = {}) {
+    const subject = [kind, workoutId, options.raceId ?? null, options.link ?? null, provider];
     const existing = this.db.prepare(`
-      SELECT id FROM jobs WHERE kind = ? AND workout_id IS ? AND provider = ? AND status IN ('queued', 'running')
-    `).get(kind, workoutId, provider);
+      SELECT id FROM jobs WHERE kind = ? AND workout_id IS ? AND race_id IS ? AND link IS ? AND provider = ?
+        AND status IN ('queued', 'running')
+    `).get(...subject);
     if (existing) return { id: Number(existing.id), queued: false };
     this.db.prepare(`
-      UPDATE jobs SET status = 'superseded' WHERE kind = ? AND workout_id IS ? AND provider = ? AND status = 'failed'
-    `).run(kind, workoutId, provider);
+      UPDATE jobs SET status = 'superseded' WHERE kind = ? AND workout_id IS ? AND race_id IS ? AND link IS ?
+        AND provider = ? AND status = 'failed'
+    `).run(...subject);
     const priority = kind === 'sync' ? 0 : kind === 'interpret' ? 1 : 2;
     const result = this.db.prepare(`
-      INSERT INTO jobs(kind, workout_id, status, cloud, available_at, priority, analysis_version, language, provider,
-        include_history, history_days)
-      VALUES (?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(kind, workoutId, Number(cloud), now, priority, version ?? null, language, provider,
+      INSERT INTO jobs(kind, workout_id, race_id, link, provider, status, cloud, available_at, priority,
+        analysis_version, language, include_history, history_days)
+      VALUES (?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?, ?, ?)
+    `).run(...subject, Number(cloud), now, priority, version ?? null, language,
       Number(options.includeHistory ?? false), options.historyDays ?? null);
     return { id: Number(result.lastInsertRowid), queued: true };
   }
@@ -547,7 +738,34 @@ export class Store {
     });
   }
 
-  claim(now: number, leaseDuration: number, nextCloudAt = 0): Job | undefined {
+  requestAssessment(raceId: string, now = Date.now(), language: Language = 'en', provider: Provider = 'openai') {
+    return this.transaction(() => {
+      const race = this.races(now).find((race) => race.id === raceId);
+      if (!race) return { error: 'missing' } as const;
+      if (isRaceOver(race)) return { error: 'past' } as const;
+      if (!this.interpretationAvailable(provider)) return { error: 'unavailable' } as const;
+      return this.enqueue('interpret', null, now, false, undefined, language, provider, { raceId });
+    });
+  }
+
+  requestRaceLookup(link: string, now = Date.now(), provider: Provider = 'openai') {
+    return this.transaction(() => {
+      if (!this.interpretationAvailable(provider)) return { error: 'unavailable' } as const;
+      return this.enqueue('interpret', null, now, false, undefined, 'en', provider, { link });
+    });
+  }
+
+  raceLookup(id: number): RaceLookup | undefined {
+    const job = this.db.prepare('SELECT status, error, result FROM jobs WHERE id = ? AND link IS NOT NULL')
+      .get(id) as { status: JobState; error: string | null; result: string | null } | undefined;
+    return job && {
+      status: job.status === 'superseded' ? 'failed' : job.status, error: job.error,
+      page: job.result ? JSON.parse(job.result) as RacePage : null,
+    };
+  }
+
+  /** While the saved keys are locked, jobs for Suunto and the AI providers keep waiting. */
+  claim(now: number, leaseDuration: number, nextCloudAt = 0, locked = false): Job | undefined {
     return this.transaction(() => {
       const blockedUntil = Math.max(nextCloudAt, this.setting('cloudBlockedUntil', 0));
       const canAnalyzeCloud = this.setting<boolean | null>('authorized', null) !== false;
@@ -555,8 +773,9 @@ export class Store {
         SELECT id FROM jobs
         WHERE ((status = 'queued' AND available_at <= ?) OR (status = 'running' AND lease_until <= ?))
           AND (cloud = 0 OR (? >= ? AND (? OR kind = 'sync')))
+          AND (? = 0 OR (cloud = 0 AND kind <> 'interpret'))
         ORDER BY priority, id LIMIT 1
-      `).get(now, now, now, blockedUntil, Number(canAnalyzeCloud));
+      `).get(now, now, now, blockedUntil, Number(canAnalyzeCloud), Number(locked));
       if (!next) return undefined;
       const row = this.db.prepare(`
         UPDATE jobs SET status = 'running', lease = ?, lease_until = ?, attempts = attempts + 1
@@ -704,31 +923,94 @@ export class Store {
     });
   }
 
-  analysisInput(id: string, version: number | null, includeHistory = false) {
+  analysisInput(id: string, version: number | null, includeHistory = false, now = Date.now()) {
     const row = this.workout(id);
     if (!row?.result_json || row.id !== id || row.analysis_version !== version) return null;
     const { metrics, laps, observations } = JSON.parse(row.result_json) as {
       metrics: Fields; laps: Fields[]; observations: string[];
     };
-    const previousWorkouts = includeHistory ? this.db.prepare(`
-      SELECT CAST(? - started_at AS REAL) / ? AS daysBefore, distance_m AS distanceM, active_seconds AS activeSeconds,
-        json_extract(result_json, '$.metrics.ascentM') AS ascentM, json_extract(result_json, '$.metrics.hrTss') AS hrTss,
-        json_extract(cloud_json, '$.recoveryTime') AS workoutRecoverySeconds
-      FROM workouts WHERE sport = ? AND alias_of IS NULL AND status = 'ready' AND started_at >= ? AND started_at < ?
-    `).all(row.started_at, dayMilliseconds, row.sport, row.started_at - trainingHistoryDays * dayMilliseconds,
-      row.started_at) as unknown as PreviousWorkout[] : undefined;
+    const day = this.localDays();
+    const earlier = includeHistory ? earlierWorkouts(this.preparation(row.started_at, trainingHistoryDays)) : undefined;
     const workoutRecoverySeconds = includeHistory && row.cloud_json ? JSON.parse(row.cloud_json).recoveryTime : undefined;
     return {
       sport: row.sport,
       metrics: { ...metrics, distanceM: row.distance_m, activeSeconds: row.active_seconds, avgHr: row.avg_hr, workoutRecoverySeconds },
-      laps, observations, previousWorkouts,
+      laps, observations,
+      previousWorkouts: earlier && distinctWorkouts(earlier.filter((item) => item.sport === row.sport)),
+      // Calendar days from here on; telling records of one effort apart needs the exact times.
+      recentWorkouts: earlier && distinctWorkouts(earlier.filter((item) => item.daysBefore <= recentDays)).map((item) => ({
+        ...item, daysBefore: daysBetween(day(Math.round(row.started_at - item.daysBefore * dayMilliseconds)), day(row.started_at)),
+      })),
+      daysAgo: daysBetween(day(row.started_at), day(now)),
+      races: workoutRaces(this.races(now), row.id, day(row.started_at), day(now)),
     };
   }
 
+  assessmentInput(raceId: string, now = Date.now()): { input: RaceAssessmentInput; revision: number } | null {
+    return this.transaction(() => {
+      const race = this.races(now).find((race) => race.id === raceId);
+      if (!race || isRaceOver(race)) return null;
+      const { revision } = this.db.prepare('SELECT revision FROM races WHERE id = ?').get(raceId) as { revision: number };
+      const day = this.localDays();
+      const { reference } = race;
+      return {
+        revision,
+        input: {
+          race: raceContext(race, race.daysUntil),
+          workouts: this.preparation(now, trainingHistoryDays),
+          reference: reference && {
+            daysAgo: daysBetween(day(reference.startedAt), day(now)), distanceM: reference.distanceM,
+            elapsedSeconds: reference.elapsedSeconds, ascentM: reference.ascentM,
+            avgHr: this.workout(reference.id)?.avg_hr ?? null,
+            workouts: this.preparation(reference.startedAt, referencePreparationDays),
+          },
+        },
+      };
+    });
+  }
+
+  private preparation(before: number, days: number) {
+    return this.db.prepare(`
+      SELECT CAST(? - started_at AS REAL) / ? AS daysBefore, sport, distance_m AS distanceM,
+        active_seconds AS activeSeconds, json_extract(result_json, '$.metrics.ascentM') AS ascentM, avg_hr AS avgHr,
+        json_extract(result_json, '$.metrics.hrTss') AS hrTss, json_extract(cloud_json, '$.recoveryTime') AS workoutRecoverySeconds
+      FROM workouts WHERE alias_of IS NULL AND status = 'ready' AND started_at >= ? AND started_at < ?
+      ORDER BY started_at DESC, id
+    `).all(before, dayMilliseconds, before - days * dayMilliseconds, before) as unknown as (PreparationWorkout & PreviousWorkout)[];
+  }
+
+  finishAssessment(job: Job, text: string, revision: number, now: number) {
+    return this.transaction(() => {
+      if (!this.owns(job, now)) return false;
+      const { changes } = this.db.prepare(`
+        INSERT INTO race_assessments(race_id, provider, text, created_at, revision)
+          SELECT id, ?, ?, ?, revision FROM races WHERE id = ? AND revision = ?
+        ON CONFLICT(race_id, provider) DO UPDATE SET
+          text = excluded.text, created_at = excluded.created_at, revision = excluded.revision
+      `).run(job.provider, text, now, job.race_id, revision);
+      if (changes === 1) {
+        this.finish(job);
+        return true;
+      }
+      this.markFailure(job, 'The race was changed or removed. Request a new assessment.');
+      return false;
+    });
+  }
+
+  finishRaceLookup(job: Job, page: RacePage, now: number) {
+    return this.transaction(() => {
+      if (!this.owns(job, now)) return false;
+      this.db.prepare('UPDATE jobs SET result = ? WHERE id = ?').run(JSON.stringify(page), job.id);
+      this.finish(job);
+      return true;
+    });
+  }
+
   private markFailure(job: Job, message: string) {
+    // The race form shows a failed page lookup itself, so it never joins the list of job errors.
     this.db.prepare(`
-      UPDATE jobs SET status = 'failed', lease = NULL, lease_until = NULL, error = ? WHERE id = ?
-    `).run(message, job.id);
+      UPDATE jobs SET status = 'failed', lease = NULL, lease_until = NULL, error = ?, dismissed = ? WHERE id = ?
+    `).run(message, Number(job.link !== null), job.id);
     if (job.kind === 'analyze') {
       this.db.prepare("UPDATE workouts SET status = 'failed', error = ? WHERE id = ?").run(message, job.workout_id);
     }
@@ -747,6 +1029,11 @@ export class Store {
         const until = now + Math.max(retryAfterMs ?? 60_000, 6_500);
         this.setSetting('cloudBlockedUntil', Math.max(this.setting('cloudBlockedUntil', 0), until));
         this.defer(job, message, until);
+        return;
+      }
+      // The password was set or reset while the job was running.
+      if (job.cloud && code === 'KEYS_LOCKED') {
+        this.defer(job, message, now);
         return;
       }
       if (job.cloud && code === 'NETWORK' && job.attempts < 4) {

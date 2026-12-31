@@ -3,12 +3,15 @@ import React, { useState } from 'react';
 import type { FormEvent } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { messageFromError, submitJson, useResource } from './api';
+import { ConnectionText, SecretInput } from './SecretInput';
+import type { Connection } from './SecretInput';
 
 type Settings = {
   clientId: string | null;
   redirectUri: string;
   clientSecretSaved: boolean;
   subscriptionKeySaved: boolean;
+  connection?: Connection;
 };
 
 const settingsUrl = '/api/suunto/settings';
@@ -60,16 +63,14 @@ export function SuuntoSettings({ authorized }: { authorized: boolean }) {
           </label>
           <label>
             <span>Client secret</span>
-            <input name="clientSecret" type="password" autoComplete="new-password" maxLength={512}
-              placeholder={data.clientSecretSaved ? t('Zapisany · wpisz, aby zmienić') : undefined}
-              required={!data.clientSecretSaved} />
+            <SecretInput name="clientSecret" saved={data.clientSecretSaved} maxLength={512} connection={data.connection} />
           </label>
           <label>
             <span>{t("Klucz subskrypcji Developer API")}</span>
-            <input name="subscriptionKey" type="password" autoComplete="new-password" maxLength={512}
-              placeholder={data.subscriptionKeySaved ? t('Zapisany · wpisz, aby zmienić') : undefined}
-              required={!data.subscriptionKeySaved} />
+            <SecretInput name="subscriptionKey" saved={data.subscriptionKeySaved} maxLength={512} connection={data.connection} />
           </label>
+          <ConnectionText connection={data.connection} name="Suunto"
+            rejected="Suunto odrzuca zapisane dane. Sprawdź je albo zaloguj się ponownie." />
           <div className="settings-footer">
             <a href="https://apizone.suunto.com/profile" target="_blank" rel="noreferrer">Suunto API Zone</a>
             <button type="submit" className="button button--primary" disabled={saving}>

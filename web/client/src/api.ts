@@ -6,11 +6,13 @@ export type Status = {
   lastSyncResult: SyncResult | null;
   historyDownloaded: boolean;
   authorized: boolean | null;
+  /** How the saved keys are stored; null until the worker reports it. */
+  keyProtection: 'none' | 'locked' | 'unlocked' | null;
   interpretationAvailability: Record<Provider, boolean>;
   timeZone?: string | null;
   jobs: { queued: number; running: number; failed: number };
   trainingWork?: {
-    syncPhase: 'idle' | 'listing' | 'analyzing' | 'rate-limit' | 'authorization';
+    syncPhase: 'idle' | 'listing' | 'analyzing' | 'rate-limit' | 'authorization' | 'locked';
     localPending: number;
     retryAt: number | null;
   };
@@ -35,6 +37,8 @@ export type JobFailure = {
   scheduledAt: number;
   workoutId: string | null;
   sport: string | null;
+  raceId?: string | null;
+  raceName?: string | null;
 };
 
 export type Workout = {
@@ -70,6 +74,7 @@ export type Detail = Workout & {
   chart: boolean;
   analysisVersion: number;
   deviceModel: string | null;
+  race?: { id: string; name: string } | null;
   interpretations: Record<Provider, {
     result: { text: string; createdAt: number; stale: boolean } | null;
     status?: string;
@@ -112,6 +117,11 @@ const errorLabels: Record<string, string> = {
   'Claude settings are temporarily unavailable. Try again.': 'Ustawienia Claude są chwilowo niedostępne. Spróbuj ponownie.',
   'Choose an interpretation provider.': 'Wybierz dostawcę interpretacji.',
   'Enter a valid OpenAI API key.': 'Wpisz poprawny klucz API OpenAI.',
+  'The saved keys are locked. Enter the password to unlock them.': 'Zapisane klucze są zablokowane. Podaj hasło, aby je odblokować.',
+  'Set a password first. It encrypts the saved keys.': 'Najpierw ustaw hasło, które zaszyfruje zapisane klucze.',
+  'The password is incorrect.': 'Hasło jest nieprawidłowe.',
+  'The password was not changed. Use at least 12 characters, or reload the page if a password is already set.': 'Hasło nie zostało zmienione. Użyj co najmniej 12 znaków albo odśwież stronę, jeśli hasło jest już ustawione.',
+  'The password could not be checked. Try again.': 'Nie udało się sprawdzić hasła. Spróbuj ponownie.',
   'The OpenAI key is managed by the worker configuration.': 'Ustawienia klucza OpenAI są zarządzane przez konfigurację workera.',
   'OpenAI settings are temporarily unavailable. Try again.': 'Ustawienia OpenAI są chwilowo niedostępne. Spróbuj ponownie.',
   'Invalid workout time zone.': 'Sprawdź strefę czasową.',
@@ -121,6 +131,8 @@ const errorLabels: Record<string, string> = {
   'Analyze this workout before interpreting it.': 'Przeanalizuj trening przed interpretacją.',
   'Configure an interpretation model first.': 'Najpierw skonfiguruj model do interpretacji.',
   'Interpretation could not be generated. Try again later.': 'Nie udało się przygotować interpretacji. Spróbuj ponownie później.',
+  'OpenAI did not accept the request. Check the permissions of the key or choose another model in app settings.': 'OpenAI nie przyjęło zapytania. Sprawdź uprawnienia klucza albo wybierz inny model w ustawieniach aplikacji.',
+  'Claude did not accept the request. Check the permissions of the key or choose another model in app settings.': 'Claude nie przyjęło zapytania. Sprawdź uprawnienia klucza albo wybierz inny model w ustawieniach aplikacji.',
   'OpenAI API quota is unavailable. Check your API credit balance and spending limits.': 'Brak dostępnego limitu OpenAI API. Sprawdź saldo środków i limity wydatków na platformie OpenAI.',
   'OpenAI rejected the API key. Check your key in OpenAI Platform and update it in app settings.': 'OpenAI odrzuciło klucz API. Sprawdź klucz na platformie OpenAI i zaktualizuj go w ustawieniach aplikacji.',
   'Claude API credit balance is too low. Check billing in Claude Console.': 'Saldo środków Claude API jest za niskie. Sprawdź rozliczenia w Claude Console.',
@@ -142,6 +154,16 @@ const errorLabels: Record<string, string> = {
   'The workout source is missing.': 'Brakuje danych źródłowych treningu.',
   'The analysis is missing a stored artifact.': 'Brakuje pliku wygenerowanego przez analizę.',
   'Suunto has limited requests. Import will resume automatically.': 'Osiągnięto limit Suunto. Import wznowi się automatycznie.',
+  'Check the race name, date, distance and other details.': 'Sprawdź nazwę, datę, dystans i pozostałe dane startu.',
+  'Enter a full link to the race page.': 'Wpisz pełny link do strony startu.',
+  'Choose a run from the library.': 'Wybierz bieg z biblioteki.',
+  'This race was not found.': 'Nie znaleziono tego startu.',
+  'This race has already taken place.': 'Ten start już się odbył.',
+  'The race page could not be read. Enter the details yourself.': 'Nie udało się odczytać strony startu. Wpisz dane samodzielnie.',
+  'The race page lists no running distances. Enter the details yourself.': 'Na stronie nie ma dystansów biegowych. Wpisz dane samodzielnie.',
+  'The assessment could not be generated. Try again later.': 'Nie udało się przygotować oceny. Spróbuj ponownie później.',
+  'The race was changed or removed. Request a new assessment.': 'Start został zmieniony lub usunięty. Zleć nową ocenę.',
+  'The previous request was interrupted. Try again.': 'Poprzednie zadanie przerwano. Spróbuj ponownie.',
 };
 
 export const errorLabel = (message: string) => errorLabels[message] ?? message;
@@ -167,12 +189,20 @@ export function submit<T>(url: string, body?: FormData) {
   return request<T>(url, { method: 'POST', body, headers: { 'X-Suunto-Request': '1' } });
 }
 
-export function submitJson<T>(url: string, values: Record<string, string>) {
+function sendJson<T>(method: 'POST' | 'PUT', url: string, values: object, signal?: AbortSignal) {
   return request<T>(url, {
-    method: 'POST',
+    method, signal,
     body: JSON.stringify(values),
     headers: { 'X-Suunto-Request': '1', 'Content-Type': 'application/json' },
   });
+}
+
+export function submitJson<T>(url: string, values: object, signal?: AbortSignal) {
+  return sendJson<T>('POST', url, values, signal);
+}
+
+export function putJson<T>(url: string, values: object) {
+  return sendJson<T>('PUT', url, values);
 }
 
 export function remove<T>(url: string) {
