@@ -4,6 +4,14 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+### Security
+
+- Update the transitive `glob` dependency of the web app from 14.0.6 to 15.0.20,
+  which fixes four published vulnerabilities in how it skips ignored files
+  (GHSA-hp5p-9wvv-f553, GHSA-c2rc-mfgr-7g6v, GHSA-ph72-6qx5-m2gq and
+  GHSA-w4g8-mp59-hhc3). The app does not call the affected code. `glob` 15 is
+  set as an override, because `@fastify/static` still asks for version 14.
+
 ## [1.19.0] - 2026-12-31
 
 ### Added
