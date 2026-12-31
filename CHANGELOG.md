@@ -4,6 +4,8 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-31
+
 ### Added
 
 - Planned races: add a race with its distance, terrain and optional details,
@@ -465,7 +467,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.18.1...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.19.0...develop
+[1.19.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.18.1...v1.19.0
 [1.18.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.18.0...v1.18.1
 [1.18.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.17.0...v1.18.0
 [1.17.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.16.0...v1.17.0
