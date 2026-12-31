@@ -3,10 +3,12 @@ import type { FormEvent } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { messageFromError, remove, submitJson, useResource } from './api';
 import { useLanguage } from './i18n';
-import { providerNames } from '../../shared/providers';
+import { ConnectionText, SecretInput } from './SecretInput';
+import type { Connection } from './SecretInput';
+import { defaultModels, providerNames } from '../../shared/providers';
 import type { Provider } from '../../shared/providers';
 
-type Settings = { configured: boolean; editable: boolean };
+type Settings = { configured: boolean; editable: boolean; connection?: Connection; model?: string; models?: string[] };
 const keyUrls: Record<Provider, string> = {
   openai: 'https://platform.openai.com/api-keys',
   claude: 'https://platform.claude.com/settings/keys',
@@ -28,13 +30,17 @@ export function AISettings({ provider, onChange }: { provider: Provider; onChang
     event.preventDefault();
     const form = event.currentTarget;
     const fields = new FormData(form);
+    const apiKey = String(fields.get('apiKey') ?? '') || undefined;
+    const chosen = String(fields.get('model') ?? '');
+    const model = chosen && chosen !== data?.model ? chosen : undefined;
+    if (!apiKey && !model) return setNotice({ text: 'Zapisany klucz API {provider} pozostaje bez zmian.' });
     setPending('save');
     setNotice(undefined);
     try {
-      const result = await submitJson<Settings>(settingsUrl, { apiKey: String(fields.get('apiKey') ?? '') });
+      const result = await submitJson<Settings>(settingsUrl, { apiKey, model });
       form.reset();
       setSaved(result);
-      setNotice({ text: 'Zapisano klucz API {provider}.' });
+      setNotice({ text: apiKey ? 'Zapisano klucz API {provider}.' : 'Zapisano ustawienia {provider}.' });
       onChange();
     } catch (error) {
       setNotice({ text: messageFromError(error), error: true });
@@ -58,6 +64,9 @@ export function AISettings({ provider, onChange }: { provider: Provider; onChang
     }
   }
 
+  const connection = <ConnectionText connection={data?.connection} name={name}
+    rejected="{provider} odrzuca ten klucz API. Sprawdź go i zapisz ponownie." />;
+
   return (
     <div className="panel__body">
       {settings.loading && <p role="status" className="settings-progress">
@@ -70,9 +79,25 @@ export function AISettings({ provider, onChange }: { provider: Provider; onChang
       {data?.editable && <form className="settings-form" onSubmit={(event) => void save(event)} autoComplete="off">
         <label>
           <span>{t('Klucz API {provider}', { provider: name })}</span>
-          <input name="apiKey" type="password" autoComplete="new-password" maxLength={1024}
-            placeholder={data.configured ? t('Zapisany · wpisz, aby zmienić') : undefined} required />
+          <SecretInput name="apiKey" saved={data.configured} maxLength={1024} connection={data.connection} />
         </label>
+        {connection}
+        {data.model && <>
+          <label>
+            <span>Model</span>
+            <select key={data.model} name="model" defaultValue={data.model}>
+              {[...new Set([data.model, ...data.models ?? []])].map((model) => <option key={model} value={model}>
+                {model === defaultModels[provider] ? t('{model} (domyślny)', { model }) : model}
+              </option>)}
+            </select>
+          </label>
+          {data.models && !data.models.includes(data.model) && <p role="alert" className="text-error">
+            {t('Ten klucz nie ma dostępu do modelu {model}. Wybierz inny i zapisz.', { model: data.model })}
+          </p>}
+          <p className="muted">
+            {t('Listę modeli podaje {provider}, więc nowe pojawią się tu same. Droższy model zwiększa koszt każdej analizy.', { provider: name })}
+          </p>
+        </>}
         {provider === 'claude' && <p className="muted">
           {t('Tworząc klucz Claude, przypisz go do jednego obszaru roboczego.')}
         </p>}
@@ -100,10 +125,13 @@ export function AISettings({ provider, onChange }: { provider: Provider; onChang
           {t(notice.text, { provider: name })}
         </p>}
       </form>}
-      {data && !data.editable && <p className="muted">
-        {t(data.configured ? 'Klucz API {provider} jest ustawiony w konfiguracji workera.'
-          : 'Klucz API {provider} ustawia się w konfiguracji workera.', { provider: name })}
-      </p>}
+      {data && !data.editable && <>
+        <p className="muted">
+          {t(data.configured ? 'Klucz API {provider} jest ustawiony w konfiguracji workera.'
+            : 'Klucz API {provider} ustawia się w konfiguracji workera.', { provider: name })}
+        </p>
+        {connection}
+      </>}
     </div>
   );
 }

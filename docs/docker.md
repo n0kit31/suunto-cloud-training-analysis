@@ -58,7 +58,7 @@ docker compose run --rm suunto access --configure
 
 Open the printed link on the computer running Docker and sign in to your Suunto
 account. Enter credentials interactively using hidden input. They are saved
-locally in `.local/`.
+locally in `.local/`, encrypted if you have set a password in the web app.
 
 The `--service-ports` option publishes the callback only on the host's
 `127.0.0.1:8765`. Inside the container, the server listens on `0.0.0.0` so port
@@ -97,6 +97,15 @@ path to `charts` to regenerate the charts from the stored samples.
 | Checkout `.local/` for CLI files and caches | `/app/suunto-cloud/.local/` | Read/write |
 | `../reports/` | `/app/reports/` | Read/write |
 | `../visualizations/` | `/app/visualizations/` | Read/write |
+
+The web app encrypts the saved keys and Suunto tokens with [your
+password](web.md#password-for-the-saved-keys). The commands `access`, `oauth`,
+`sync`, `workouts`, and `track` then ask for it; `track --input` reads a local
+file and does not. Run them without `-T` so that you can type it. For a run
+without a terminal, pass the password in the `SUUNTO_PASSWORD` environment
+variable. While the command runs, the password is visible in the container's
+settings. Do not save it in a file next to the keys, such as `.env`, because the
+file would undo the encryption.
 
 Removing the container with `--rm` preserves host data. Paths stored in manifests
 and JSON files refer to container locations; the table maps them to host paths.

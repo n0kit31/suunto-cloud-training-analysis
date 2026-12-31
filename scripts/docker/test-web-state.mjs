@@ -173,10 +173,11 @@ async function verifyTrainingContext(store, directory) {
   assert.deepEqual(expected.trainingHistory.allSameSport.workoutRecoverySeconds,
     { count: 1, median: 108_000, lowerCount: 1, equalCount: 0 });
   assert.equal(expected.trainingHistory.similarSessions.count, 2);
-  assert.equal(expected.trainingHistory.similarSessions.paceSecondsPerKmWithSimilarAscentPerKm.count, 1);
+  assert.equal(expected.trainingHistory.similarSessions.paceMinPerKmWithSimilarAscentPerKm.count, 1);
   assert.equal(expected.trainingHistory.previousFourWeeks.distanceM, 50_000);
-  assert.deepEqual(expected.trainingHistory.preparationWeeks.slice(0, 3).map(week => [week.count, week.hrTss]),
-    [[2, 180], [1, 80], [0, undefined]]);
+  const { columns, rows } = expected.trainingHistory.preparationWeeks;
+  assert.deepEqual(rows.slice(0, 3).map(week => ['count', 'hrTss'].map(name => week[columns.indexOf(name)])),
+    [[2, 180], [1, 80], [0, null]]);
   assert(store.finishInterpretation(interpretation, saved, now + 7));
   assert.equal(store.detail(id).interpretations.openai.result.text, 'Synthetic debrief');
   await interpretWorkout(input, undefined, 'en', 'claude');

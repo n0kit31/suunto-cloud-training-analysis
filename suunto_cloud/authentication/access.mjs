@@ -1,7 +1,6 @@
 import { join } from 'node:path';
-import {
-  authenticationDirectory, isObject, privateJson, readConfig, readOptionalJson, withAuthenticationLock,
-} from '../storage/local.mjs';
+import { authenticationDirectory, isObject, readConfig, withAuthenticationLock } from '../storage/local.mjs';
+import { readSecret, VaultError, VaultLockedError, writeSecret } from '../storage/vault.mjs';
 import { HttpError, NetworkError, limitedBody, request } from '../downloads/http.mjs';
 
 export const tokenUrl = 'https://cloudapi-oauth.suunto.com/oauth/token';
@@ -21,8 +20,16 @@ export async function loadConfig() {
   return config;
 }
 
+async function readSaved(file) {
+  const text = readSecret(join(await authenticationDirectory(), file));
+  return text === undefined ? undefined : JSON.parse(text);
+}
+
 export async function loadSavedCredentials(clientId) {
-  const data = await readOptionalJson(join(await authenticationDirectory(), 'credentials.json'), {});
+  const data = await readSaved('credentials.json').catch(error => {
+    // Nothing can open these any more, so they count as not saved and can be entered again.
+    if (error instanceof VaultLockedError || !(error instanceof VaultError)) throw error;
+  }) ?? {};
   if (!isObject(data)) throw new AccessError('Invalid credentials.json format.');
   if (Object.keys(data).length && data.client_id !== clientId) {
     throw new AccessError('Saved credentials belong to a different Client ID. Run node suunto_cloud/cli.mjs access --configure.');
@@ -41,8 +48,7 @@ export async function loadCredentials() {
 }
 
 export async function loadTokens() {
-  const path = join(await authenticationDirectory(), 'tokens.json');
-  const tokens = await readOptionalJson(path);
+  const tokens = await readSaved('tokens.json');
   if (tokens === undefined) throw new AccessError('No saved tokens. Run node suunto_cloud/cli.mjs oauth.');
   if (!isObject(tokens) || tokens.client_id !== (await loadConfig()).client_id) {
     throw new AccessError('Token and configuration Client IDs differ. Authorize again with node suunto_cloud/cli.mjs oauth.');
@@ -58,7 +64,7 @@ export function isCurrent(tokens, now = Date.now() / 1000) {
 }
 
 export const saveTokens = async (tokens, file = 'tokens.json') =>
-  privateJson(join(await authenticationDirectory(), file), tokens);
+  writeSecret(join(await authenticationDirectory(), file), JSON.stringify(tokens, null, 2) + '\n');
 
 export function tokenRequest(clientId, secret, values, fetcher = fetch) {
   return request(tokenUrl, {
@@ -145,7 +151,7 @@ export async function authorizedCall(operation, fetcher = fetch) {
 }
 
 export function safeError(error) {
-  if (error instanceof RefreshHttpError || error instanceof AccessError || error instanceof RangeError) return error.message;
+  if ([RefreshHttpError, AccessError, VaultError, RangeError].some(type => error instanceof type)) return error.message;
   if (error instanceof HttpError) return `Suunto: HTTP ${error.status}. Check authorization, subscription, or API rate limits.`;
   if (error instanceof NetworkError) return 'Cannot connect to Suunto (DNS/network/TLS). No credentials were displayed.';
   return `Operation failed (${error.constructor.name}); authentication data is not displayed.`;

@@ -1,7 +1,7 @@
 import multipart from '@fastify/multipart';
 import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
-import type { FastifyReply } from 'fastify';
+import type { FastifyError, FastifyReply, FastifyRequest } from 'fastify';
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
@@ -11,11 +11,14 @@ import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { authBodyLimit, authSettings, aiSettings } from './auth-channel.ts';
+import { authBodyLimit, authSettings, aiSettings, keyPassword } from './auth-channel.ts';
 import { providers, providerNames } from '../shared/providers.ts';
-import type { AISettingsUpdate, SuuntoSettingsUpdate } from './auth-channel.ts';
+import { raceLimits, terrains } from '../shared/races.ts';
+import type { RaceFields, ResultMode } from '../shared/races.ts';
+import type { AISettingsUpdate, PasswordUpdate, SuuntoSettingsUpdate } from './auth-channel.ts';
 import { presentChart } from './chart-language.ts';
 import { embedChart, hideCaptions } from './chart-frame.ts';
+import { calendarDay, isRaceDate, raceFields, raceLink } from './races.ts';
 import { artifactDirectory, isId, Store, uploadDirectory } from './store.ts';
 import { trainingHistoryDays } from './training-context.ts';
 import { distanceTotals, namedSports, periodStarts } from './distance.ts';
@@ -46,10 +49,39 @@ function numeric(value: unknown, fallback: number, minimum: number, maximum: num
   return Number.isSafeInteger(number) && number >= minimum && number <= maximum ? number : null;
 }
 
-function calendarDay(value: unknown) {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-  const start = Date.parse(value + 'T00:00:00.000Z');
-  return Number.isFinite(start) && new Date(start).toISOString().slice(0, 10) === value ? start : null;
+function requestedProvider(value: string | undefined) {
+  return value === undefined ? 'openai' : providers.find((entry) => entry === value);
+}
+
+const raceErrors = {
+  details: 'Check the race name, date, distance and other details.',
+  link: 'Enter a full link to the race page.',
+  run: 'Choose a run from the library.',
+  missing: 'This race was not found.',
+};
+const raceSchema = {
+  type: 'object', additionalProperties: false,
+  required: ['name', 'date', 'terrain', 'distanceM', 'ascentM', 'goalSeconds', 'main', 'comment', 'url', 'referenceWorkoutId'],
+  properties: {
+    name: { type: 'string' },
+    date: { type: 'string' },
+    terrain: { type: 'string', enum: terrains },
+    distanceM: { type: 'number', exclusiveMinimum: 0, maximum: raceLimits.distanceM },
+    ascentM: { type: 'integer', nullable: true, minimum: 0, maximum: raceLimits.ascentM },
+    goalSeconds: { type: 'integer', nullable: true, minimum: 1, maximum: raceLimits.goalSeconds },
+    main: { type: 'boolean' },
+    comment: { type: 'string' },
+    url: { type: 'string' },
+    referenceWorkoutId: { type: 'string', nullable: true },
+  },
+};
+
+// The app-wide handler words refused bodies for FIT uploads.
+function refusedBody(message: string) {
+  return (error: FastifyError, _request: unknown, reply: FastifyReply) => {
+    if (!error.statusCode || error.statusCode >= 500) throw error;
+    return failure(reply, 400, message);
+  };
 }
 
 function localBoundary(utcDay: number, timeZone: string | undefined) {
@@ -153,6 +185,8 @@ async function main() {
     .header('Content-Security-Policy', pagePolicy).type('text/html; charset=utf-8').send(index);
   app.get('/', page);
   app.get('/workouts/:id', page);
+  app.get('/races', page);
+  app.get('/races/:id', page);
   app.get('/healthz', () => ({ ok: true }));
   app.get('/api/status', () => store.status());
   app.get('/api/jobs/errors', () => ({ errors: store.jobErrors() }));
@@ -166,9 +200,33 @@ async function main() {
     store.dismissJobErrors(id);
     return reply.code(204).send();
   });
+  function keyProtectionFailure(reply: FastifyReply, status: number) {
+    if (status === 423) return failure(reply, 423, 'The saved keys are locked. Enter the password to unlock them.');
+    if (status === 428) return failure(reply, 428, 'Set a password first. It encrypts the saved keys.');
+    return undefined;
+  }
+  async function passwordResponse(reply: FastifyReply, update: PasswordUpdate | null) {
+    const result = await keyPassword(update).catch(() => ({ status: 503, data: undefined }));
+    if (result.data) return result.data;
+    if (result.status === 401) return failure(reply, 400, 'The password is incorrect.');
+    if (result.status === 400) return failure(reply, 400, 'The password was not changed. Use at least 12 characters, or reload the page if a password is already set.');
+    return failure(reply, 503, 'The password could not be checked. Try again.');
+  }
+  const passwordSchema = (...required: string[]) => ({
+    bodyLimit: authBodyLimit,
+    schema: { body: { type: 'object', additionalProperties: false, required,
+      properties: Object.fromEntries(['password', 'current'].map((name) => [name, { type: 'string', minLength: 1, maxLength: 256 }])) } },
+  });
+  app.post<{ Body: { password: string; current?: string } }>('/api/password', passwordSchema('password'),
+    (request, reply) => passwordResponse(reply, { action: 'set', ...request.body }));
+  app.post<{ Body: { password: string } }>('/api/password/unlock', passwordSchema('password'),
+    (request, reply) => passwordResponse(reply, { action: 'unlock', password: request.body.password }));
+  app.delete('/api/password', (_request, reply) => passwordResponse(reply, null));
   async function settingsResponse(reply: FastifyReply, update?: SuuntoSettingsUpdate) {
     const result = await authSettings(update).catch(() => ({ status: 503, data: undefined }));
     if (result.data) return result.data;
+    const refused = keyProtectionFailure(reply, result.status);
+    if (refused) return refused;
     if (result.status === 400) return failure(reply, 400, 'Check the Suunto client ID, secret and subscription key.');
     return failure(reply, 503, 'Suunto settings are temporarily unavailable. Try again.');
   }
@@ -193,6 +251,8 @@ async function main() {
     async function settingsResponse(reply: FastifyReply, update?: AISettingsUpdate | null) {
       const result = await aiSettings(provider, update).catch(() => ({ status: 503, data: undefined }));
       if (result.data) return result.data;
+      const refused = keyProtectionFailure(reply, result.status);
+      if (refused) return refused;
       if (result.status === 400) return failure(reply, 400, `Enter a valid ${name} API key.`);
       if (result.status === 409) return failure(reply, 409, `The ${name} key is managed by the worker configuration.`);
       return failure(reply, 503, `${name} settings are temporarily unavailable. Try again.`);
@@ -203,8 +263,11 @@ async function main() {
       bodyLimit: authBodyLimit,
       schema: {
         body: {
-          type: 'object', additionalProperties: false, required: ['apiKey'],
-          properties: { apiKey: { type: 'string', minLength: 1, maxLength: 1024 } },
+          type: 'object', additionalProperties: false, minProperties: 1,
+          properties: {
+            apiKey: { type: 'string', minLength: 1, maxLength: 1024 },
+            model: { type: 'string', minLength: 1, maxLength: 100 },
+          },
         },
       },
     }, (request, reply) => settingsResponse(reply, request.body));
@@ -358,8 +421,7 @@ async function main() {
   });
   app.post<{ Params: { id: string }; Querystring: { lang?: string; provider?: string; history?: string } }>('/api/workouts/:id/interpret', (request, reply) => {
     const language = request.query.lang === 'pl' ? 'pl' : 'en';
-    const requested = request.query.provider;
-    const provider = requested === undefined ? 'openai' : providers.find((entry) => entry === requested);
+    const provider = requestedProvider(request.query.provider);
     if (!provider) return failure(reply, 400, 'Choose an interpretation provider.');
     const job = store.requestInterpretation(request.params.id, Date.now(), language, provider, request.query.history === '1');
     if ('error' in job) {
@@ -368,6 +430,83 @@ async function main() {
       return failure(reply, 503, 'Configure an interpretation model first.');
     }
     return reply.code(202).send({ jobId: job.id, queued: job.queued });
+  });
+
+  app.get('/api/races', () => ({ races: store.races() }));
+  app.get<{ Querystring: { date?: string; distanceM?: string } }>('/api/races/runs', (request, reply) => {
+    const { date, distanceM } = request.query;
+    if (distanceM === undefined && isRaceDate(date)) return { runs: store.runsNear(date) };
+    const distance = Number(distanceM);
+    if (date === undefined && distance > 0 && distance <= raceLimits.distanceM) return { runs: store.similarRuns(distance) };
+    return failure(reply, 400, raceErrors.details);
+  });
+  app.get<{ Params: { id: string } }>('/api/races/:id', (request, reply) => {
+    return store.race(request.params.id) ?? failure(reply, 404, raceErrors.missing);
+  });
+  const raceOptions = { bodyLimit: 16_384, schema: { body: raceSchema }, errorHandler: refusedBody(raceErrors.details) };
+  function saveRace(request: FastifyRequest<{ Body: RaceFields }>, reply: FastifyReply, id?: string) {
+    const fields = raceFields(request.body);
+    if (!fields) return failure(reply, 400, raceErrors.details);
+    const url = fields.url.trim() && raceLink(fields.url);
+    if (url === null) return failure(reply, 400, raceErrors.link);
+    const saved = store.saveRace({ ...fields, url }, id);
+    if (saved.error) return failure(reply, saved.error === 'missing' ? 404 : 400, raceErrors[saved.error]);
+    return id === undefined ? reply.code(201).send(saved) : reply.code(204).send();
+  }
+  app.post<{ Body: RaceFields }>('/api/races', raceOptions, (request, reply) => saveRace(request, reply));
+  app.put<{ Params: { id: string }; Body: RaceFields }>('/api/races/:id', raceOptions,
+    (request, reply) => saveRace(request, reply, request.params.id));
+  app.delete<{ Params: { id: string } }>('/api/races/:id', (request, reply) => {
+    return store.deleteRace(request.params.id) ? reply.code(204).send() : failure(reply, 404, raceErrors.missing);
+  });
+  app.post<{ Params: { id: string }; Body: { mode: ResultMode; workoutId: string | null } }>('/api/races/:id/result', {
+    bodyLimit: 1024,
+    schema: {
+      body: {
+        type: 'object', additionalProperties: false, required: ['mode', 'workoutId'],
+        properties: {
+          mode: { type: 'string', enum: ['auto', 'manual', 'none'] },
+          workoutId: { type: 'string', nullable: true },
+        },
+      },
+    },
+    errorHandler: refusedBody(raceErrors.run),
+  }, (request, reply) => {
+    const saved = store.setRaceResult(request.params.id, request.body.mode, request.body.workoutId);
+    if (saved.error) return failure(reply, saved.error === 'missing' ? 404 : 400, raceErrors[saved.error]);
+    return reply.code(204).send();
+  });
+  app.post<{ Params: { id: string }; Querystring: { lang?: string; provider?: string } }>('/api/races/:id/assess', (request, reply) => {
+    const provider = requestedProvider(request.query.provider);
+    if (!provider) return failure(reply, 400, 'Choose an interpretation provider.');
+    const job = store.requestAssessment(request.params.id, Date.now(), request.query.lang === 'pl' ? 'pl' : 'en', provider);
+    if ('error' in job) {
+      if (job.error === 'missing') return failure(reply, 404, raceErrors.missing);
+      if (job.error === 'past') return failure(reply, 409, 'This race has already taken place.');
+      return failure(reply, 503, 'Configure an interpretation model first.');
+    }
+    return reply.code(202).send({ jobId: job.id, queued: job.queued });
+  });
+  app.post<{ Querystring: { provider?: string }; Body: { url: string } }>('/api/races/lookup', {
+    bodyLimit: 16_384,
+    schema: {
+      body: { type: 'object', additionalProperties: false, required: ['url'], properties: { url: { type: 'string' } } },
+    },
+    errorHandler: refusedBody(raceErrors.link),
+  }, (request, reply) => {
+    const provider = requestedProvider(request.query.provider);
+    if (!provider) return failure(reply, 400, 'Choose an interpretation provider.');
+    const link = raceLink(request.body.url);
+    if (!link) return failure(reply, 400, raceErrors.link);
+    // The form waits for the page, so the request does not queue until the password is entered.
+    if (store.setting('keyProtection', null) === 'locked') return keyProtectionFailure(reply, 423);
+    const job = store.requestRaceLookup(link, Date.now(), provider);
+    if ('error' in job) return failure(reply, 503, 'Configure an interpretation model first.');
+    return reply.code(202).send({ jobId: job.id, queued: job.queued });
+  });
+  app.get<{ Params: { id: string } }>('/api/races/lookup/:id', (request, reply) => {
+    const id = numeric(request.params.id, 0, 1, Number.MAX_SAFE_INTEGER);
+    return (id === null ? undefined : store.raceLookup(id)) ?? failure(reply, 404, 'The requested page was not found.');
   });
 
   const port = Number(process.env.PORT || 3000);

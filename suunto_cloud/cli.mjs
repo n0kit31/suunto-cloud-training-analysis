@@ -15,6 +15,7 @@ import { importFit } from './fit/import.mjs';
 import { fixed } from './reporting/format.mjs';
 import { regenerateReport } from './reporting/reports.mjs';
 import { cloudArtifactStem, privateDirectory, privateJson, privateWrite, readConfig, userTimezone, withAuthenticationLock } from './storage/local.mjs';
+import { unlockVault, vaultState } from './storage/vault.mjs';
 import { sync } from './synchronization/service.mjs';
 import { localTimestamp } from './timezones.mjs';
 
@@ -105,6 +106,16 @@ async function hiddenInput(questions, signal) {
   }
 }
 
+async function unlock(signal) {
+  let password = process.env.SUUNTO_PASSWORD;
+  delete process.env.SUUNTO_PASSWORD;
+  if (!password && !process.stdin.isTTY) {
+    throw new AccessError('The saved keys are encrypted. Run this command in your interactive terminal and enter the password, or set SUUNTO_PASSWORD.');
+  }
+  password ||= (await hiddenInput(['Password set in the web app: '], signal))[0];
+  await unlockVault(password);
+}
+
 async function configure(signal) {
   const config = await loadConfig();
   if (!process.stdin.isTTY) throw new AccessError('Run configuration in your interactive terminal; do not pass credentials as arguments.');
@@ -117,6 +128,8 @@ async function configure(signal) {
     client_id: config.client_id, client_secret: secret, subscription_key: subscription,
   }, 'credentials.json'));
   console.log('Credentials saved to .local/credentials.json (0600, directory 0700, excluded from Git).');
+  console.log(vaultState() === 'none' ? 'They are not encrypted. To encrypt them, set a password in the web app settings.'
+    : 'They are encrypted with the password set in the web app.');
   console.log('This confirms local storage. The sync command checks connectivity and credential validity.');
 }
 
@@ -247,9 +260,12 @@ export async function main(argv = process.argv.slice(2)) {
   const { values, input, hrRange } = parsed;
   const interrupt = new AbortController();
   const abort = () => interrupt.abort();
-  const interruptible = command === 'oauth' || (command === 'access' || command === 'sync') && values.configure;
+  const locked = vaultState() === 'locked' && (['access', 'sync', 'workouts'].includes(command) ||
+    command === 'oauth' && !values.settings || command === 'track' && !values.input);
+  const interruptible = locked || command === 'oauth' || (command === 'access' || command === 'sync') && values.configure;
   if (interruptible) process.once('SIGINT', abort);
   try {
+    if (locked) await unlock(interrupt.signal);
     switch (command) {
       case 'access': await access(values, interrupt.signal); break;
       case 'oauth': {

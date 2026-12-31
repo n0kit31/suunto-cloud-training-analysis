@@ -37,6 +37,7 @@ services:
       SUUNTO_CONFIG_PATH: /auth-config/config.json
       SUUNTO_AUTH_DIR: /auth/.local
       SUUNTO_OAUTH_BIND_HOST: 0.0.0.0
+      SUUNTO_PASSWORD: "${SUUNTO_PASSWORD:-}"
       SUUNTO_TIMEZONE: "${SUUNTO_TIMEZONE:-}"
       TZ: "${TZ:-}"
     ports:

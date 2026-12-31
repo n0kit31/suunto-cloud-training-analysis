@@ -5,13 +5,14 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { cloudMetrics } from './analysis/cloud_metrics.mjs';
-import { AccessError, authorizedCall, isCurrent, loadCredentials, loadTokens } from './authentication/access.mjs';
+import { AccessError, authorizedCall, getAccessToken, isCurrent, loadCredentials, loadTokens } from './authentication/access.mjs';
 import { InvalidSettings, readSettings, saveSettings } from './authentication/web_settings.mjs';
 import { chooseWorkout, dateCutoff, fetchFit, fetchSleep, fetchWorkouts, paginatedWorkouts } from './downloads/cloud.mjs';
 import { HttpError, NetworkError } from './downloads/http.mjs';
 import devices from './fit/device_model.cjs';
 import { authenticationDirectory, configuredPrivateDirectory, isObject, privateJson, userTimezone } from './storage/local.mjs';
 import { readSleep } from './storage/sleep.mjs';
+import { useVaultKey, VaultError, VaultLockedError } from './storage/vault.mjs';
 import { localTimestamp } from './timezones.mjs';
 import { AnalysisError, analyzeFit, readFit, summaryFields } from './web_analysis.mjs';
 
@@ -42,7 +43,8 @@ async function authorizationRevision() {
     credentials = await loadCredentials();
     tokens = await loadTokens();
   } catch (error) {
-    if (error instanceof AccessError || error instanceof SyntaxError || error instanceof TypeError || error.code) return null;
+    if (error instanceof VaultLockedError) throw error;
+    if ([AccessError, VaultError, SyntaxError, TypeError].some(type => error instanceof type) || error.code) return null;
     throw error;
   }
   const refresh = typeof tokens.refresh_token === 'string' && tokens.refresh_token && credentials.client_secret;
@@ -55,6 +57,23 @@ async function authorizationRevision() {
   const fileRevision = file ? `[${file.mtimeNs}, ${file.ino}]` : 'null';
   const revision = `[${text(credentials.client_id)}, ${fileRevision}, ${text(tokens.authorization_id ?? null)}]`;
   return createHash('sha256').update(revision).digest('hex');
+}
+
+/** One small request proves the token and the subscription key. A refresh also proves the client secret. */
+export async function checkConnection(refresh, fetcher = fetch) {
+  try {
+    await loadTokens();
+  } catch (error) {
+    if (error instanceof AccessError) return undefined; // Nobody has signed in yet.
+    throw error;
+  }
+  try {
+    if (refresh) await getAccessToken(true, null, fetcher);
+    await authorizedCall((token, key) => fetchWorkouts(token, key, { limit: 1 }, fetcher), fetcher);
+    return 'ok';
+  } catch (error) {
+    return error instanceof AccessError || error instanceof HttpError && [401, 403].includes(error.status) ? 'rejected' : 'unknown';
+  }
 }
 
 export async function listWorkouts({ sinceDays, modifiedSince }, now = Date.now(), pageLoader) {
@@ -149,6 +168,7 @@ async function run(command, options, readInput) {
       return { authorized: revision !== null, revision, timeZone: await webTimezone() };
     }
     case 'settings-read': return readSettings();
+    case 'settings-check': return { connection: await checkConnection(options.refresh) };
     case 'settings-save': {
       let data;
       try {
@@ -177,17 +197,27 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [command, ...args] = process.argv.slice(2);
   let options = {};
   let result;
+  let input = readInput;
   try {
+    if (process.env.SUUNTO_VAULT_STDIN) {
+      const text = await readInput();
+      const end = text.indexOf('\n');
+      useVaultKey(text.slice(0, end));
+      input = async () => text.slice(end + 1);
+    }
     options = parseArgs({ args, options: {
       'since-days': { type: 'string' }, 'modified-since': { type: 'string' },
-      workspace: { type: 'string' }, cloud: { type: 'string' }, fit: { type: 'string' },
+      workspace: { type: 'string' }, cloud: { type: 'string' }, fit: { type: 'string' }, refresh: { type: 'boolean' },
     } }).values;
-    result = await run(command, options, readInput);
+    result = await run(command, options, input);
   } catch (caught) {
     if (caught instanceof AnalysisError) result = error(caught.code, caught.message);
     else if (caught instanceof HttpError) result = apiError(caught.status, caught.retryAfter, command === 'analyze' && !options.fit);
     else if (caught instanceof NetworkError) result = error('NETWORK', 'Could not reach Suunto.');
-    else if (caught instanceof AccessError) result = error('AUTH_REQUIRED', 'Complete Suunto authorization and verify the API subscription.');
+    else if (caught instanceof VaultLockedError) result = error('KEYS_LOCKED', caught.message);
+    else if (caught instanceof AccessError || caught instanceof VaultError) {
+      result = error('AUTH_REQUIRED', 'Complete Suunto authorization and verify the API subscription.');
+    }
     else if (caught instanceof InvalidSettings) result = error('SETTINGS_INVALID', caught.message);
     else result = error('ANALYSIS_FAILED', 'The workout operation could not be completed.');
     process.exitCode = 1;

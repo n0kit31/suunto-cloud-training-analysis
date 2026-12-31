@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { AccessError, loadSavedCredentials } from './access.mjs';
+import { AccessError, loadSavedCredentials, saveTokens } from './access.mjs';
 import { authenticationDirectory, isObject, privateJson, readConfig, withAuthenticationLock } from '../storage/local.mjs';
 
 export const defaultCallback = 'http://127.0.0.1:8765/callback';
@@ -57,9 +57,9 @@ export async function saveSettings(payload) {
     if (current === null) await privateJson(join(directory, 'config.json'), {
       client_id: client, redirect_uri: config.redirect_uri || defaultCallback,
     });
-    await privateJson(join(directory, 'credentials.json'), {
+    await saveTokens({
       ...credentials, client_id: client, client_secret: secret, subscription_key: subscription,
-    });
+    }, 'credentials.json');
   });
   return readSettings();
 }

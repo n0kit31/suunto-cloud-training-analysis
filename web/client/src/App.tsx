@@ -1,8 +1,8 @@
 import { useLanguage } from './i18n';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ChangeEvent, MouseEvent } from 'react';
+import type { ChangeEvent, MouseEvent, ReactNode } from 'react';
 import {
-  ArrowLeft, CircleAlert, Clock3, History, Info, ListFilter, LoaderCircle, Mountain, RefreshCw, Route,
+  ArrowLeft, CircleAlert, Clock3, Flag, History, Info, ListFilter, LoaderCircle, LockKeyhole, Mountain, RefreshCw, Route,
   Settings, Upload, Watch,
 } from 'lucide-react';
 import { errorLabel, messageFromError, submit, useResource } from './api';
@@ -16,6 +16,9 @@ import { LanguageMenu } from './LanguageMenu';
 import { ThemeToggle } from './theme';
 import { JobErrors } from './JobErrors';
 import { DistanceChart } from './DistanceChart';
+import { NextRace, RacesPage } from './RacesPage';
+import { RaceDetail } from './RaceDetail';
+import type { RaceDetail as RaceData } from '../../shared/races';
 import type { SettingsSection } from './AppSettings';
 import { SyncMessage, SyncToast, syncOutcome } from './SyncToast';
 import type { SyncNotice } from './SyncToast';
@@ -46,7 +49,13 @@ function useNavigation() {
     setPath(next);
   };
 
-  return { path, navigate };
+  // For leaving a page that no longer exists, so that Back does not return to it.
+  const replace = (next: string) => {
+    window.history.replaceState(null, '', next);
+    setPath(next);
+  };
+
+  return { path, navigate, replace };
 }
 
 function workoutPath(id: string) {
@@ -58,6 +67,7 @@ function Header({ status, serviceDown, navigate, onSettings }: {
 }) {
   const { t } = useLanguage();
   const [tone, label] = serviceDown ? ['warning', 'Brak połączenia z aplikacją'] :
+    status?.keyProtection === 'locked' ? ['warning', 'Podaj hasło'] :
     status?.authorized === true ? ['ready', 'Suunto połączone'] :
     status?.authorized === false ? ['warning', 'Połącz z Suunto'] : ['neutral', 'Sprawdzanie połączenia'];
 
@@ -81,8 +91,8 @@ function Header({ status, serviceDown, navigate, onSettings }: {
   );
 }
 
-function StatStrip({ total, status, dates, filtered, onErrors }: {
-  total?: number; status?: Status; dates: DateLabels; filtered: boolean; onErrors: () => void;
+function StatStrip({ total, status, dates, filtered, onErrors, children }: {
+  total?: number; status?: Status; dates: DateLabels; filtered: boolean; onErrors: () => void; children: ReactNode;
 }) {
   const { language, t } = useLanguage();
   const pending = status ? status.jobs.running + status.jobs.queued : null;
@@ -113,6 +123,7 @@ function StatStrip({ total, status, dates, filtered, onErrors }: {
           </button>}
         </div>
       </div>
+      {children}
     </div>
   );
 }
@@ -204,6 +215,21 @@ function Feedback({ notice }: { notice: Notice | null }) {
   );
 }
 
+function KeyNotice({ status, openSettings }: { status?: Status; openSettings: () => void }) {
+  const { t } = useLanguage();
+  const keysSaved = status?.authorized || Object.values(status?.interpretationAvailability ?? {}).some(Boolean);
+  const locked = status?.keyProtection === 'locked';
+  if (!locked && !(status?.keyProtection === 'none' && keysSaved)) return null;
+  return (
+    <div className={`feedback feedback--action${locked ? ' feedback--locked' : ''}`} role="status">
+      <LockKeyhole size={19} aria-hidden="true" />
+      <p>{t(locked ? 'Zapisane klucze są zablokowane. Synchronizacja z Suunto i AI czekają na hasło.'
+        : 'Klucze Suunto i AI są zapisane bez szyfrowania. Ustaw hasło, aby je zaszyfrować.')}</p>
+      <button type="button" className={`button${locked ? ' button--primary' : ''}`} aria-haspopup="dialog" onClick={openSettings}>{t(locked ? 'Podaj hasło' : 'Ustaw hasło')}</button>
+    </div>
+  );
+}
+
 function WorkoutPagination({ page, pageSize, total, visible, changePage, changePageSize }: {
   page: number;
   pageSize: PageSize;
@@ -264,9 +290,11 @@ function WorkoutPagination({ page, pageSize, total, visible, changePage, changeP
 
 export function App() {
   const { language, t } = useLanguage();
-  const { path, navigate } = useNavigation();
+  const { path, navigate, replace } = useNavigation();
   const selectedId = path.match(/^\/workouts\/([^/]+)\/?$/)?.[1] ?? null;
   const workoutUrl = selectedId ? `/api/workouts/${selectedId}` : null;
+  const raceId = path.match(/^\/races\/([^/]+)\/?$/)?.[1] ?? null;
+  const racesPage = /^\/races\/?$/.test(path);
   const title = useRef<HTMLHeadingElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [filters, setFilters] = useState<Filters>(noFilters);
@@ -295,10 +323,11 @@ export function App() {
   if (filters.from || filters.to) {
     query.set('timeZone', timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
   }
-  const workouts = useResource<Workouts>(selectedId ? null : `/api/workouts?${query}`, revision, refreshRate);
+  const workouts = useResource<Workouts>(selectedId || raceId || racesPage ? null : `/api/workouts?${query}`, revision, refreshRate);
   const total = workouts.data?.total;
   const paginationTotal = total ?? (workouts.loading ? lastPageTotal : undefined);
   const detail = useResource<Detail>(workoutUrl, revision, refreshRate);
+  const race = useResource<RaceData>(raceId ? `/api/races/${raceId}` : null, revision, refreshRate);
   const notice = action?.path === path ? action.notice : null;
   const syncPhase = status.data?.trainingWork?.syncPhase;
   const syncStarting = pending === 'sync' || syncRevision > (status.revision ?? 0);
@@ -330,9 +359,10 @@ export function App() {
   }, [path]);
 
   useEffect(() => {
-    const heading = detail.data ? sportLabel(detail.data.sport, language) : t('Lista aktywności');
+    const heading = racesPage ? t('Starty') : raceId ? race.data?.name ?? t('Start w zawodach')
+      : detail.data ? sportLabel(detail.data.sport, language) : t('Lista aktywności');
     document.title = `${heading} · Suunto Cloud`;
-  }, [detail.data?.sport, language, t]);
+  }, [detail.data?.sport, racesPage, raceId, race.data?.name, language, t]);
 
   const refresh = useCallback(() => {
     const next = ++revisionCounter.current;
@@ -380,12 +410,12 @@ export function App() {
     }
   }
 
-  async function mutate(key: string, endpoint: string, success: string) {
+  async function mutate(key: string, endpoint: string, success?: string) {
     setPending(key);
     setAction(null);
     try {
       await submit(endpoint);
-      setAction({ path, notice: { text: success } });
+      if (success) setAction({ path, notice: { text: success } });
     } catch (error) {
       setAction({ path, notice: { text: messageFromError(error), error: true } });
     } finally {
@@ -432,8 +462,8 @@ export function App() {
   }
   const list = workouts.data?.workouts;
   const isFiltered = Boolean(filters.sport || filters.from || filters.to);
-  const serverError = status.error || workouts.error || detail.error;
-  const displayError = selectedId && !detail.data ? undefined : serverError;
+  const serverError = status.error || workouts.error || detail.error || race.error;
+  const displayError = (selectedId && !detail.data) || (raceId && !race.data) ? undefined : serverError;
 
   return (
     <>
@@ -441,15 +471,32 @@ export function App() {
       <Header status={status.data} serviceDown={Boolean(status.error)} navigate={navigate}
         onSettings={() => setSettingsSection('suunto')} />
       {settingsSection && <AppSettings initialSection={settingsSection} authorized={status.data?.authorized === true}
-        onClose={() => setSettingsSection(null)} onAIChange={refresh} />}
+        protection={status.data?.keyProtection ?? null} onClose={() => setSettingsSection(null)} onChange={refresh} />}
       {showErrors && <JobErrors dates={dates} revision={revision} onClose={() => setShowErrors(false)}
         onChange={refresh} navigate={navigate} />}
       <main className="page" id="main-content">
         <SyncToast notice={syncNotice} dismiss={dismissSyncNotice} />
-        {selectedId ? (
+        <KeyNotice status={status.data} openSettings={() => setSettingsSection('suunto')} />
+        {racesPage ? (
+          <RacesPage headingRef={title} revision={revision} interval={refreshRate} navigate={navigate} dates={dates}
+            timeZone={timeZone} status={status.data} openProviderSettings={setSettingsSection} refresh={refresh}
+            feedback={status.error && <Feedback notice={{ text: status.error, error: true }} />} />
+        ) : raceId ? (
+          <RaceDetail key={raceId} id={raceId} race={race.data} stale={race.revision !== revision || Boolean(race.error)}
+            loading={race.loading} error={race.error}
+            headingRef={title} navigate={navigate} dates={dates} timeZone={timeZone} status={status.data}
+            openProviderSettings={setSettingsSection} pending={pending} refresh={refresh}
+            onDeleted={() => { replace('/races'); refresh(); }}
+            assess={(provider) => void mutate(`assess-${provider}`,
+              `/api/races/${raceId}/assess?lang=${language}&provider=${provider}`)}
+            feedback={<>
+              <Feedback notice={notice} />
+              {displayError && <Feedback notice={{ text: displayError, error: true }} />}
+            </>} />
+        ) : selectedId ? (
           <>
             <a href="/" onClick={navigate} className="back-link">
-              <ArrowLeft size={18} aria-hidden="true" /> {t('Wróć do listy treningów')}
+              <ArrowLeft size={18} aria-hidden="true" /> {t('Wróć do listy aktywności')}
             </a>
             <div className="page-header">
               <div>
@@ -464,6 +511,8 @@ export function App() {
                   </span>}
                   <SourceLabel source={detail.data.source} />
                   <WorkoutStatus status={detail.data.status} />
+                  {detail.data.race && <a className="race-link" href={`/races/${encodeURIComponent(detail.data.race.id)}`}
+                    onClick={navigate}><Flag size={15} aria-hidden="true" /> {detail.data.race.name}</a>}
                 </div>}
               </div>
             </div>
@@ -512,7 +561,9 @@ export function App() {
                 </button>
               </div>
             </div>
-            <StatStrip total={total} status={status.data} dates={dates} filtered={isFiltered} onErrors={() => setShowErrors(true)} />
+            <StatStrip total={total} status={status.data} dates={dates} filtered={isFiltered} onErrors={() => setShowErrors(true)}>
+              <NextRace revision={revision} interval={refreshRate} navigate={navigate} />
+            </StatStrip>
             <div className="training-status" role="status" aria-live="polite">
               {syncBusy && <span>{t(syncLabel)} {t('Treningi pojawią się na liście w miarę zapisywania.')}</span>}
               {rateLimited && status.data?.trainingWork?.retryAt &&
@@ -552,6 +603,9 @@ export function App() {
           </>
         )}
       </main>
+      <footer className="footer">
+        {t('Stworzono przez')} <a href="https://it-krzyzanowski.pl/" target="_blank" rel="noreferrer">IT&nbsp;MARCIN&nbsp;KRZYŻANOWSKI</a> · 2026–2027
+      </footer>
     </>
   );
 }

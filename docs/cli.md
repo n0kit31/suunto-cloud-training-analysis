@@ -32,6 +32,9 @@ node suunto_cloud/cli.mjs access --configure
 
 Enter credentials interactively using hidden input. Local configuration,
 tokens, and downloaded data are excluded from Git and the Docker build context.
+Credentials and tokens are saved as plain text until you set a
+[password in the web app](web.md#password-for-the-saved-keys). Commands that use
+them then ask for that password or read it from `SUUNTO_PASSWORD`.
 
 ## Time zones
 

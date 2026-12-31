@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { corruptFit, fitActivity } from '../../tests/support/fit.mjs';
+import { defaultModels } from '../../web/shared/providers.ts';
 
 const repo = fileURLToPath(new URL('../../', import.meta.url));
 const temp = mkdtempSync(join(tmpdir(), 'suunto-web-test-'));
@@ -29,7 +30,9 @@ const writable = [auth[1], ...cli];
 writeFileSync(override, JSON.stringify({
   volumes: Object.fromEntries([...auth, ...cli].map(({ source }) => [source, {}])),
   services: {
-    worker: { volumes: auth },
+    // Key checks fail right away instead of sending a synthetic key to a real provider.
+    worker: { volumes: auth, extra_hosts:
+      ['api.openai.com:127.0.0.1', 'api.anthropic.com:127.0.0.1', 'cloudapi.suunto.com:127.0.0.1', 'cloudapi-oauth.suunto.com:127.0.0.1'] },
     suunto: { volumes: [...auth, ...cli] },
     'web-data-init': {
       volumes: writable.map(({ source }) => volume(source, '/' + source)),
@@ -131,6 +134,17 @@ for (const [name, [fit, model]] of Object.entries(JSON.parse(readFileSync(0, 'ut
 `], JSON.stringify(inputs));
 }
 
+const password = 'SYNTHETIC first password';
+const passwordPath = '/api/password';
+const post = (path, body, expected = 200) => data(path, { method: 'POST', body, expected });
+
+/** No saved key may be readable on disk, in the library, or in the logs. */
+function verifyNoPlainKeys() {
+  const readable = `grep -rslE 'SYNTHETIC(_| )(CLIENT_SECRET|SUBSCRIPTION|REPLACEMENT|OPENAI|CLAUDE|ANTHROPIC|first|second)' /auth/.local /data || true`;
+  assert.equal(execute('worker', ['sh', '-ec', readable]).trim(), '');
+  assert.doesNotMatch(compose(['logs', 'web', 'worker'], { stdio: ['ignore', 'pipe', 'inherit'] }), /SYNTHETIC/);
+}
+
 async function verifySettings() {
   assert.equal(await eventually(async () => (await data('/api/status'))?.timeZone), 'Europe/Warsaw');
   assert.equal((await data('/api/status')).interpretationAvailable, false);
@@ -157,6 +171,13 @@ async function verifySettings() {
   };
   const settings = { ...empty, clientId: synthetic.clientId, clientSecretSaved: true, subscriptionKeySaved: true };
   await request(settingsPath, { method: 'POST', body: synthetic, expected: 403, authorized: false });
+  assert.equal(await eventually(async () => (await data('/api/status')).keyProtection), 'none');
+  await post(settingsPath, synthetic, 428);
+  await post('/api/openai/settings', { apiKey: 'SYNTHETIC_OPENAI_KEY' }, 428);
+  await request(passwordPath, { method: 'POST', body: { password }, expected: 403, authorized: false });
+  await post(passwordPath, { password: 'too short' }, 400);
+  assert.deepEqual(await post(passwordPath, { password }), { keyProtection: 'unlocked' });
+  assert.equal((await data('/api/status')).keyProtection, 'unlocked');
   const saved = await request(settingsPath, { method: 'POST', body: synthetic });
   assert.deepEqual(saved.data, settings);
   assert.match(saved.headers.get('cache-control'), /no-store/);
@@ -167,6 +188,9 @@ async function verifySettings() {
   execute('worker', ['node', '--input-type=module', '-e', `
 import assert from 'node:assert/strict';
 import { loadCredentials } from './suunto_cloud/authentication/access.mjs';
+import { unlockVault } from './suunto_cloud/storage/vault.mjs';
+await assert.rejects(loadCredentials(), /locked/);
+await unlockVault('${password}');
 const credentials = await loadCredentials();
 assert.equal(credentials.client_secret, 'SYNTHETIC_CLIENT_SECRET');
 assert.equal(credentials.subscription_key, 'SYNTHETIC_REPLACEMENT_KEY');
@@ -180,12 +204,15 @@ assert.equal(credentials.subscription_key, 'SYNTHETIC_REPLACEMENT_KEY');
     await request(path, { method: 'POST', body, expected: 403, authorized: false });
     await request(path, { method: 'POST', body: { apiKey: 'bad key' }, expected: 400 });
     const result = await request(path, { method: 'POST', body });
-    assert.deepEqual(result.data, { configured: true, editable: true });
+    assert.deepEqual(result.data, { configured: true, editable: true, connection: 'unknown', model: defaultModels[provider] });
+    await request(path, { method: 'POST', body: {}, expected: 400 });
+    assert.equal((await data(path, { method: 'POST', body: { model: `synthetic-${provider}` } })).model, `synthetic-${provider}`);
     assert.match(result.headers.get('cache-control'), /no-store/);
     availability[provider] = true;
     assert.deepEqual((await data('/api/status')).interpretationAvailability, availability);
     execute('worker', ['sh', '-ec', `test "$(stat -c %a /auth/.local/${filename})" = 600`]);
   }
+  verifyNoPlainKeys();
   return { settingsPath, settings, providers, availability };
 }
 
@@ -251,6 +278,29 @@ async function verifyFitImport(bytes) {
   return { workout, path, details, chart: chart.data };
 }
 
+async function verifyRaces({ details }) {
+  const run = { date: new Date(details.startedAt).toISOString().slice(0, 10), distanceM: details.distanceM };
+  const fields = {
+    name: 'Synthetic race', terrain: 'road', ascentM: null, goalSeconds: 60, main: true, comment: '<b>note</b>',
+    url: 'https://race.example/course', referenceWorkoutId: null, ...run,
+  };
+  await request('/api/races', { method: 'POST', body: fields, expected: 403, authorized: false });
+  await request('/api/races', { method: 'POST', body: { ...fields, date: '2025-02-30' }, expected: 400 });
+  await request('/api/races', { method: 'POST', body: { ...fields, url: 'javascript:alert(1)' }, expected: 400 });
+  const { id } = await data('/api/races', { method: 'POST', body: fields, expected: 201 });
+  const path = '/api/races/' + id;
+  assert.deepEqual((await data(`/api/races/runs?date=${run.date}`)).runs.map(entry => entry.id), [details.id]);
+  assert.equal((await data(path)).result?.id, details.id, 'The run of the day is linked automatically');
+  await request(path + '/result', { method: 'POST', body: { mode: 'none', workoutId: null }, expected: 204 });
+  await request(path, { method: 'PUT', body: { ...fields, name: 'Renamed race' }, expected: 204 });
+  const [race] = (await data('/api/races')).races;
+  assert.deepEqual([race.name, race.result, race.resultMode, race.comment], ['Renamed race', null, 'none', fields.comment]);
+  await request(path + '/assess', { method: 'POST', body: {}, expected: 409 });
+  for (const page of ['/races', '/races/' + id]) assert.match(await data(page), /<html lang="en"/);
+  await request(path, { method: 'DELETE', expected: 204 });
+  await request(path, { expected: 404 });
+}
+
 async function verifyBackfill({ workout, path, details, chart }, result, options) {
   compose(['stop', 'worker']);
   execute('web', ['node', '--input-type=module', '-e', `
@@ -267,9 +317,35 @@ db.close();
   assert(await eventually(async () => (await data(path)).deviceModel === details.deviceModel));
   assert.equal((await data(path)).analysisVersion, details.analysisVersion);
   assert.deepEqual((await data('/api/status')).lastSyncResult, result);
+
+  // A restarted worker knows no key: local work goes on, everything else waits for the password.
+  const locked = await data('/api/status');
+  assert.equal(locked.keyProtection, 'locked');
+  assert.deepEqual(locked.interpretationAvailability, options.availability);
+  await request(options.settingsPath, { expected: 423 });
+  await request('/api/openai/settings', { expected: 423 });
+  await request('/api/claude/settings', { method: 'DELETE', expected: 423 });
+  await post('/api/races/lookup', { url: 'https://example.com/race' }, 423);
+  const sync = await post('/api/sync', {}, 202);
+  await post(passwordPath + '/unlock', { password: 'SYNTHETIC wrong password' }, 400);
+  await sleep(1500);
+  const waiting = await data('/api/status');
+  assert.deepEqual([waiting.jobs.queued, waiting.jobs.running, waiting.trainingWork.syncPhase], [1, 0, 'locked']);
+  assert.deepEqual(await post(passwordPath + '/unlock', { password }), { keyProtection: 'unlocked' });
+  await eventually(async () => (await data('/api/sync/' + sync.jobId))?.status === 'failed');
+  await post(passwordPath, { password: 'SYNTHETIC second password' }, 400);
+  await post(passwordPath, { password: 'SYNTHETIC second password', current: password });
+  compose(['restart', 'worker']);
+  await eventually(async () => (await data('/api/status')).keyProtection === 'locked');
+  await eventually(async () => (await fetch(base + '/api/openai/settings')).status === 423);
+  await post(passwordPath + '/unlock', { password }, 400);
+  await post(passwordPath + '/unlock', { password: 'SYNTHETIC second password' });
+  verifyNoPlainKeys();
+
   assert.deepEqual(await data(options.settingsPath), options.settings);
   for (const provider of Object.keys(options.providers)) {
-    assert.deepEqual(await data('/api/' + provider + '/settings'), { configured: true, editable: true });
+    assert.deepEqual(await data('/api/' + provider + '/settings'),
+      { configured: true, editable: true, connection: 'unknown', model: `synthetic-${provider}` });
   }
   assert.equal(await data(path + '/chart'), chart);
   await request(path + '/retry', { method: 'POST', body: {}, expected: 202 });
@@ -307,6 +383,11 @@ async function verifyErrors(bytes, original, resultPath, providers) {
     assert.deepEqual(await data(path, { method: 'DELETE' }), { configured: false, editable: true });
     execute('worker', ['sh', '-ec', `test ! -e /auth/.local/${filename}`]);
   }
+  await request(passwordPath, { method: 'DELETE', expected: 403, authorized: false });
+  assert.deepEqual(await data(passwordPath, { method: 'DELETE' }), { keyProtection: 'none' });
+  assert.equal((await data('/api/suunto/settings')).clientSecretSaved, false);
+  execute('worker', ['sh', '-ec', 'test ! -e /auth/.local/vault.json && test ! -e /auth/.local/credentials.json']);
+  assert.equal((await data('/api/workouts')).total, 3);
 }
 
 function verifyCli(bytes) {
@@ -418,6 +499,7 @@ try {
   assert.deepEqual((await data('/api/status')).lastSyncResult, result);
   const bytes = fitActivity({ deviceModel: 'Suunto Race 2', gps: true });
   const imported = await verifyFitImport(bytes);
+  await verifyRaces(imported);
   execute('web', ['sh', '-ec', 'test ! -e /auth && test "$(stat -c %a /data/library.sqlite)" = 600']);
   await verifyBackfill(imported, result, settings);
   await verifyErrors(bytes, imported, resultPath, settings.providers);

@@ -4,6 +4,56 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+### Added
+
+- Planned races: add a race with its distance, terrain and optional details,
+  see all races with a countdown on their own page, and read the details from the
+  race page with OpenAI or Claude. The overview shows the nearest race in a
+  frame with an icon of its terrain. After the race, the recorded run is linked
+  automatically and compared with the goal by elapsed time. An earlier run can be
+  set as a reference.
+- Choose the OpenAI or Claude model in the app settings, next to the key. The list
+  comes from the provider, so new models appear without an app update.
+- Every page has a footer that names the company behind the app.
+- Assess preparation on a race page gives an assessment and tips from recent
+  workouts in running, cycling, walking and hiking, and strength.
+
+### Changed
+
+- AI workout interpretations also receive the nearest upcoming race, the nearest
+  main race and the race the workout is the result of. Race requests do not send
+  the race date. The race link goes to the chosen provider only when you ask to
+  read the race page.
+- AI workout interpretations also take into account the workouts of all sports
+  from the 14 days before the activity. An effort recorded twice counts once.
+- With a key for only one AI provider, the other one is no longer shown on
+  workout pages, unless it has a saved interpretation.
+- AI texts use the full width of the page and are marked with a coach's
+  whistle.
+- Saved keys in the app settings are shown as asterisks. A green frame with a
+  check mark confirms that Suunto, OpenAI or Claude accepts them.
+- AI workout interpretations are shorter and more direct, up to about 120 words.
+- AI requests use fewer tokens: measurements are sent in a more compact form,
+  without three that the texts did not need (the cumulative recovery estimate
+  and two sample counts), and OpenAI answers with low reasoning effort, as
+  Claude already did.
+- AI workout interpretations follow stricter rules on heart-rate drift, pauses,
+  single heart-rate peaks and power.
+- The library database has a new format. An older version of the app cannot open
+  a library upgraded by this version, so copy the `web-data` volume before
+  upgrading. [Storage and performance](docs/web.md#storage-and-performance)
+  shows the command.
+
+### Security
+
+- Suunto credentials, Suunto tokens, and OpenAI and Claude keys are encrypted
+  with a password set in the app settings (AES-256-GCM, scrypt). Set the
+  password after upgrading: earlier keys stay in plain text until then, and the
+  web app saves no new keys without it. The CLI encrypts keys only once a
+  password is set. The password is needed again after every restart and in CLI
+  commands that use the keys. An older version of the app cannot read encrypted
+  keys. [Password for the saved keys](docs/web.md#password-for-the-saved-keys)
+
 ## [1.18.1] - 2026-12-30
 
 ### Security
