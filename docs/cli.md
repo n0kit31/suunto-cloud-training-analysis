@@ -384,13 +384,13 @@ personal reports out of commits and issue attachments.
 
 ## Releases
 
-[**1.19.1**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.19.1)
-updates a web app dependency to fix four published vulnerabilities. An upgrade
+[**1.19.2**](https://github.com/n0kit31/suunto-cloud-training-analysis/releases/tag/v1.19.2)
+hides the healthcare and law variants from the list of OpenAI models. An upgrade
 from 1.18 or older also upgrades the library database, so copy it first as
 described in [storage and performance](web.md#storage-and-performance).
 See [CHANGELOG.md](../CHANGELOG.md) for release notes and run
 `docker compose run --rm suunto --version` to check the installed version.
 
 Stable releases are maintained on `main` and identified by version tags such
-as `v1.19.1`. Release changes are committed on `develop`, merged into `main`,
+as `v1.19.2`. Release changes are committed on `develop`, merged into `main`,
 and tagged from `main`. Development of subsequent iterations continues on `develop`.

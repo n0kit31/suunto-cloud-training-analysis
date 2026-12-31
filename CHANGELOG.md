@@ -4,6 +4,8 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+## [1.19.2] - 2026-12-31
+
 ### Fixed
 
 - The list of OpenAI models leaves out the healthcare and law variants. They are
@@ -483,7 +485,8 @@ Suunto workouts, with local reports and portable charts.
 - Credentials, OAuth tokens, raw workout files, and personal reports remain outside the release.
 - Licensed under GNU GPL v3 or later (`GPL-3.0-or-later`).
 
-[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.19.1...develop
+[Unreleased]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.19.2...develop
+[1.19.2]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.19.1...v1.19.2
 [1.19.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.19.0...v1.19.1
 [1.19.0]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.18.1...v1.19.0
 [1.18.1]: https://github.com/n0kit31/suunto-cloud-training-analysis/compare/v1.18.0...v1.18.1
