@@ -1,47 +1,32 @@
-# Repository and private data
+# Private data
 
-- The public GitHub repository covers this directory (`suunto-cloud`).
-- Use `marcin@it-krzyzanowski.pl` for commits in this repository, configured
-  locally with Git (`user.email`); preserve global Git settings.
-- Never add to Git or upload real keys, secrets, access tokens, refresh tokens,
-  or authorization headers. This also applies to documentation, examples,
-  tests, logs, and Docker images.
-- Use only unambiguous placeholders or synthetic data in examples, except for
-  the explicitly approved documentation example below.
-  `config.example.json` is a template; the actual `config.json` and all of
-  `.local/` remain local and are ignored by Git.
-- Preserve existing configuration and tokens. Do not replace them with placeholders.
-- FIT files, GPX files, reports, and personal `TRAINING*.md` context stay outside
-  the repository.
-- The user explicitly approved their marathon analysis as a README example.
-  That example may include aggregate metrics, chart-only SVGs, and self-contained
-  interactive HTML charts in `docs/examples/`. HTML readouts contain only relative
-  active time, distance, and plotted metrics. Omit account/workout identifiers, GPS coordinates,
-  credentials, raw FIT/GPX files, and full report JSON.
-- Before committing or pushing, check the staged files for secrets. Do not print
-  any discovered values in the terminal or response.
-- `.gitignore` and `.dockerignore` must exclude private data. Do not bypass these
-  rules with `git add -f` or by copying secrets elsewhere in the repository.
+- This repository is public. Never commit or upload keys, tokens, authorization
+  headers, `config.json`, or anything from `.local/`. This also applies to
+  documentation, tests, logs, and Docker images.
+- Keep FIT and GPX files, databases, reports, and `TRAINING*.md` out of Git.
+- Use placeholders or synthetic data. Files in `docs/examples/` may contain only
+  aggregate metrics and charts: no identifiers, GPS coordinates, or full reports.
+- Preserve existing configuration and tokens. Do not copy credentials.
+- Before committing, check staged files for secrets without printing their
+  values. Do not bypass the ignore rules with `git add -f`.
+- Keep the Git identity that is already configured.
 
-# Code structure
+# Code
 
-- Application code is in `suunto_cloud/`, organized by responsibility;
-  tests in `tests/` follow the same structure.
-- Calculations in `analysis/fit.mjs`, `analysis/metrics.mjs`, and
-  `analysis/packet.mjs` remain independent of network access, credentials,
-  and file storage.
-- Run workout analyses through Docker Compose. Use `npm test` for offline
-  development and `npm run test:compose` for synthetic integration tests.
-- Configuration and `.local/` remain in the repository directory; do not move
-  them along with modules or create copies of credentials.
+- `suunto_cloud/`: CLI, synchronization, and analysis. `web/server/`: web server
+  and worker. `web/client/`: interface. `web/shared/`: code shared by both.
+- `analysis/fit.mjs`, `analysis/metrics.mjs`, and `analysis/packet.mjs` stay
+  independent of network access, credentials, and file storage.
+- Run `npm test` for offline tests and `npm run check` in `web/` for types.
+  `npm run test:compose` also rebuilds the local images.
+- After adding or removing tests, run `node scripts/update-test-badge.mjs`.
 
 # Docker
 
-- The Dockerfile copies only code, dependency metadata, and the license;
-  configuration and `.local/` are mounted at runtime and stay out of the image.
-- Compose runs the CLI as the host user identified by `SUUNTO_UID` and
-  `SUUNTO_GID`; set them with `id -u` and `id -g` before working with existing files.
-- The container's OAuth callback may listen on `0.0.0.0` only when its port is
-  published on the host loopback. Execution outside the container defaults to loopback.
-- The `test` Dockerfile stage runs offline tests; the final `app` stage contains
-  no test directory. Do not claim a successful build without verifying it.
+- Image stages: `app` (CLI), `web`, `worker`, and `test`. Configuration and data
+  are mounted at runtime and never copied into an image.
+- Set `SUUNTO_UID` and `SUUNTO_GID` with `id -u` and `id -g` when working with
+  existing files. Publish ports only on the host loopback.
+- Never run `docker compose run worker` next to a running app: it starts a second
+  worker and breaks the first one's socket.
+- Do not claim a successful build without verifying it.
