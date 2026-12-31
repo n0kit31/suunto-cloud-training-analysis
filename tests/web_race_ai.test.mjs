@@ -59,7 +59,7 @@ test('a saved key is checked with the list of models, without a paid question', 
 
 test('new models are offered on their own, and the chosen one answers', async () => {
   const listed = (...ids) => { globalThis.fetch = async () => Response.json({ data: ids.map((id) => typeof id === 'string' ? { id } : id) }); };
-  listed('gpt-7-nova', 'gpt-6.1-terra', 'gpt-6.1-terra-2026-11-01', 'gpt-5.4-mini', 'gpt-5-chat-latest', 'gpt-5.3-codex', 'gpt-6-cyber', 'gpt-5-pro',
+  listed('gpt-7-nova', 'gpt-6.1-terra', 'gpt-6.1-terra-2026-11-01', 'gpt-5.4-mini', 'gpt-5-chat-latest', 'gpt-5.3-codex', 'gpt-6-cyber', 'gpt-5-pro', 'gpt-6.2-sol-healthcare', 'gpt-6.3-astra-law',
     'gpt-4.1', 'gpt-4o-mini-tts', 'gpt-image-2', 'gpt-realtime-2', 'gpt-live-1.1', 'gpt-oss-20b', 'o3', 'whisper-1', 'text-embedding-3-small');
   assert.deepEqual(await checkConnection('openai'), { connection: 'ok', model: defaultModels.openai, models: ['gpt-7-nova', 'gpt-6.1-terra', 'gpt-5.4-mini'] });
   const effort = (supported) => ({ effort: { low: { supported } } });

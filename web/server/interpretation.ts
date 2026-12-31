@@ -299,7 +299,7 @@ type ListedModel = { id: string; capabilities?: { effort?: { low?: { supported?:
 /** Models that write text and accept the low effort used here. OpenAI lists only names, so its other kinds are told apart by name. */
 function answersText(provider: Provider, { id, capabilities }: ListedModel) {
   return provider === 'claude' ? capabilities?.effort?.low?.supported !== false
-    : /^gpt-([5-9]|\d{2,})(\.\d+)?(-[a-z]+)*$/.test(id) && !/-(chat|codex|cyber|pro)\b/.test(id)
+    : /^gpt-([5-9]|\d{2,})(\.\d+)?(-[a-z]+)*$/.test(id) && !/-(chat|codex|cyber|healthcare|law|pro)\b/.test(id)
 }
 
 /** Lists the provider's models, which checks the saved key without generating a paid answer. */

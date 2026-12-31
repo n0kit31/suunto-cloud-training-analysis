@@ -4,6 +4,12 @@ Notable changes to Suunto Cloud Training Analysis are recorded here.
 
 ## [Unreleased]
 
+### Fixed
+
+- The list of OpenAI models leaves out the healthcare and law variants. They are
+  set up for clinical and legal questions, not for training analysis. A variant
+  that is already chosen stays on the list.
+
 ## [1.19.1] - 2026-12-31
 
 ### Security
